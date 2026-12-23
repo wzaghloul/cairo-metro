@@ -28,6 +28,7 @@ Unofficial, bilingual (Arabic and English) map and route planner for Cairo Metro
 - Edit `data/metro.js`, run `node tools/check.mjs`, then `node tools/export-map.mjs`
 - Never copy a station, zone or price into a page. Read it from `METRO`.
 - The English name is the key. To rename a station, change it in `stations`, `lines` and `logos`; the checker catches misses.
+- A label must not touch a line, badge, logo, dot or other label, in any language or preset. `tests/map.test.mjs` checks this; fix a hit with `shift: [x, y]` on the station.
 - A new station also needs a position (`at`). If a line gets longer, its path in `draw.js` changes too.
 - Update `checked` when prices have been checked again.
 - `data/metro.js` is a plain script, not a module, so that the pages also work when opened straight from a folder.

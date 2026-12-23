@@ -26,10 +26,12 @@ main{position:relative;flex:1;min-height:0}
 .zoom{position:absolute;inset-inline-end:16px;bottom:16px;display:flex;gap:8px}
 .zoom button{width:52px;height:52px;border:0;border-radius:8px;background:#12284c;color:#fff;font-size:26px;font-weight:700;line-height:1;cursor:pointer;box-shadow:0 2px 8px #0005}
 .zoom #fit{font-size:17px}
+#hint{position:absolute;inset-inline-start:16px;bottom:16px;margin:0;padding:8px 14px;border-radius:8px;background:#12284c;color:#fff;font-size:17px;font-weight:600}
+#hint[hidden]{display:none}@media(hover:none),(max-width:700px){#hint{display:none}}
 /* Printing, and tools/export-map.mjs, use the map alone at full size. */
 @page{size:2120px 3000px;margin:0}
-@media print{body{display:block;height:auto;background:#fff}header,.zoom{display:none}main,#view{position:static;overflow:visible;display:block}#view svg{width:2120px!important;height:3000px!important;margin:0}}
-.export body{display:block;height:auto;background:#fff}.export header,.export .zoom{display:none}.export main,.export #view{position:static;overflow:visible;display:block}.export #view svg{width:2120px!important;height:3000px!important;margin:0}
+@media print{body{display:block;height:auto;background:#fff}header,.zoom,#hint{display:none}main,#view{position:static;overflow:visible;display:block}#view svg{width:2120px!important;height:3000px!important;margin:0}}
+.export body{display:block;height:auto;background:#fff}.export header,.export .zoom,.export #hint{display:none}.export main,.export #view{position:static;overflow:visible;display:block}.export #view svg{width:2120px!important;height:3000px!important;margin:0}
 </style>
 <script>if(location.hash==='#export')document.documentElement.classList.add('export')</script>
 </head>
@@ -43,6 +45,7 @@ main{position:relative;flex:1;min-height:0}
 </header>
 <main>
   <div id="view" tabindex="0" dir="ltr"><noscript>The map needs JavaScript. You can open <a href="cairo-metro-map.pdf">the PDF</a> instead.</noscript></div>
+  <p id="hint"><span class="en">Scroll to zoom, drag to move</span><span class="ar">العجلة للتكبير، والسحب للتحريك</span></p>
   <div class="zoom"><button type="button" id="in">+</button><button type="button" id="out">−</button><button type="button" id="fit"></button></div>
 </main>
 <script>
@@ -50,8 +53,8 @@ main{position:relative;flex:1;min-height:0}
 {
 const map = createMap(METRO), $ = i => document.getElementById(i), view = $('view');
 let zoom = 0, fitted = true;
-// The whole width on a phone, and a readable size on a large screen.
-const fit = () => Math.min(view.clientWidth / map.W, 1), least = () => Math.min(fit(), view.clientHeight / map.H), MOST = 2;
+// It opens with the whole map in view. A narrow phone uses its full width.
+const all = () => Math.min(view.clientWidth / map.W, view.clientHeight / map.H), fit = () => view.clientWidth < 700 ? view.clientWidth / map.W : all(), least = () => Math.min(fit(), all()), MOST = 2;
 
 // Changes the size while the point (x, y) of the screen stays on the same spot of the map.
 const zoomTo = (z, x, y) => {
@@ -61,12 +64,13 @@ const zoomTo = (z, x, y) => {
   zoom = Math.max(least(), Math.min(MOST, z)); svg.style.width = map.W * zoom + 'px'; svg.style.height = map.H * zoom + 'px';
   r = svg.getBoundingClientRect(); view.scrollLeft += r.left + px * zoom - x; view.scrollTop += r.top + py * zoom - y;
 };
-const by = (f, x, y) => { fitted = false; zoomTo(zoom * f, x, y); };
+const by = (f, x, y) => { fitted = false; $('hint').hidden = true; zoomTo(zoom * f, x, y); };
 const whole = () => { fitted = true; zoom ||= 1; zoomTo(fit()); view.scrollTop = view.scrollLeft = 0; };
 
 $('in').onclick = () => by(1.5); $('out').onclick = () => by(1 / 1.5); $('fit').onclick = whole;
 view.addEventListener('dblclick', e => by(2, e.clientX, e.clientY));
-view.addEventListener('wheel', e => { if (e.ctrlKey || e.metaKey) { e.preventDefault(); by(Math.exp(-e.deltaY / 200), e.clientX, e.clientY); } }, { passive: false });
+// The wheel zooms towards the pointer. A laptop's pinch arrives as small steps with ctrlKey set.
+view.addEventListener('wheel', e => { e.preventDefault(); const step = e.deltaMode ? e.deltaY * 33 : e.deltaY; by(Math.exp(-Math.max(-150, Math.min(150, step)) / (e.ctrlKey ? 100 : 400)), e.clientX, e.clientY); }, { passive: false });
 view.addEventListener('keydown', e => { if (e.key === '+' || e.key === '=') by(1.5); else if (e.key === '-') by(1 / 1.5); else if (e.key === '0') whole(); });
 
 // Two fingers zoom and move the map. One finger scrolls by itself.
@@ -91,7 +95,7 @@ view.addEventListener('pointerdown', e => {
 
 const words = () => {
   const ar = SITE.lang === 'ar', say = (i, e, a) => $(i).setAttribute('aria-label', ar ? a : e);
-  say('in', 'Zoom in', 'تكبير'); say('out', 'Zoom out', 'تصغير'); say('view', 'Metro map, scroll to move', 'خريطة المترو، مرّر للتحريك'); $('fit').textContent = ar ? 'الكل' : 'Fit';
+  say('in', 'Zoom in', 'تكبير'); say('out', 'Zoom out', 'تصغير'); say('view', 'Metro map', 'خريطة المترو'); $('fit').textContent = ar ? 'الكل' : 'Fit';
 };
 addEventListener('sitelang', words); words();
 map.ready.then(() => {

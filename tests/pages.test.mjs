@@ -31,9 +31,10 @@ test('the language carries over from page to page, and every page fits a phone i
 });
 
 test('on a phone, the menu and the language button share one row in both languages', async () => {
-  for (const lang of ['en', 'ar']) {
-    const h = await site.visit('index.html', { width: 390, storage: { 'cairo-metro-lang': lang } }, ({ doc }) => doc.querySelector('.bar').offsetHeight);
-    assert.ok(h < 60, `${lang}: ${h}px high`);
+  // 390 for the phone, plus 15 for the scroll bar that only computers have
+  for (const page of PAGES) for (const lang of ['en', 'ar']) {
+    const h = await site.visit(page, { width: 405, storage: { 'cairo-metro-lang': lang } }, ({ doc }) => doc.querySelector('.bar').offsetHeight);
+    assert.ok(h < 60, `${page} ${lang}: ${h}px high`);
   }
 });
 
@@ -68,6 +69,17 @@ test('the home page lists every station and price, and sends the trip to the pla
   assert.deepEqual(r.stations.sort(), METRO.stations.map(s => s.en).sort());
   assert.deepEqual(r.prices, METRO.tickets.map(t => t.public));
   assert.equal(r.goes, '/planner/?from=Dokki&to=Nasser');
+});
+
+test('on a computer, the map opens whole, and the wheel zooms towards the pointer', async () => {
+  const r = await site.visit('map/index.html', { width: 1280, height: 800 }, ({ win, doc }) => {
+    const v = doc.getElementById('view'), svg = v.querySelector('svg'), box = () => svg.getBoundingClientRect(), a = v.getBoundingClientRect(), s = box();
+    const inside = s.top >= a.top - 1 && s.bottom <= a.bottom + 1 && s.left >= a.left && s.right <= a.right, centred = Math.abs(s.left - a.left - (a.right - s.right)) < 3;
+    const wheel = () => v.dispatchEvent(new win.WheelEvent('wheel', { deltaY: -120, clientX: 640, clientY: 500, bubbles: true, cancelable: true }));
+    for (let i = 0; i < 6; i++) wheel(); const p = box(), at = [(640 - p.left) / p.width, (500 - p.top) / p.height]; wheel(); const q = box();
+    return { inside, centred, grew: p.width / s.width, drift: Math.max(Math.abs(at[0] - (640 - q.left) / q.width), Math.abs(at[1] - (500 - q.top) / q.height)), hint: doc.getElementById('hint').hidden };
+  });
+  assert.ok(r.inside && r.centred); assert.ok(r.grew > 4, `grew ${r.grew}`); assert.ok(r.drift < .01, `moved by ${r.drift}`); assert.ok(r.hint);
 });
 
 test('a planner link opens its trip, and a wrong one is ignored', async () => {

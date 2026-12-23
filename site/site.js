@@ -2,7 +2,7 @@
 // When the language changes, the page gets a "sitelang" event.
 window.SITE = (() => {
   // A new page goes into the menu here, and into PUBLIC in tools/build-site.mjs.
-  const PAGES = [['', 'Home', 'الرئيسية'], ['planner/', 'Planner', 'الرحلات'], ['map/', 'Map', 'الخريطة'], ['about/', 'About', 'حول']];
+  const PAGES = [['', 'Home', 'الرئيسية'], ['planner/', 'Planner', 'الرحلات'], ['map/', 'Map', 'الخريطة'], ['about/', 'About', 'عن الموقع']];
   const KEY = 'cairo-metro-lang', root = new URL('..', document.currentScript.src).href, html = document.documentElement;
   // Opened from a folder, a link has to name the file. On the web, the short address is enough.
   const link = path => root + path + (location.protocol === 'file:' ? 'index.html' : '');

@@ -32,22 +32,43 @@ test('the map page and the map maker draw the same standard map', async () => {
   assert.ok(await site.visit(MAP, {}, draw) === await site.visit(MAKER, {}, draw), 'the two maps differ');
 });
 
-test('labels do not run into each other', async () => {
-  for (const preset of ['std', 'all']) {
-    const hits = await site.visit(MAKER, { args: preset }, async ({ doc, args }) => {
-      await doc.fonts.ready; doc.querySelector(`[data-preset=${args}]`).click();
-      // The Nile names run sideways, so they are left out.
-      const boxes = [...doc.querySelectorAll('svg[role=img] text')].filter(t => !t.closest('[transform*=rotate]')).map(t => {
-        const b = t.getBBox(), f = +t.getAttribute('font-size');
-        // Only the part of the line that letters fill, not the empty space above and below.
-        return { t: t.textContent, x: b.x, r: b.x + b.width, y: +t.getAttribute('y') - f * .62, b: +t.getAttribute('y') };
+test('labels keep clear of each other, and of badges, logos, dots and lines', async () => {
+  const hits = await site.visit(MAKER, {}, async ({ doc }) => {
+    await doc.fonts.ready;
+    const ctx = doc.createElement('canvas').getContext('2d'), found = new Set(), GAP = 2;
+    for (const preset of ['std', 'all']) for (const lang of ['both', 'en', 'ar']) {
+      doc.querySelector(`[data-preset=${preset}]`).click(); doc.getElementById('n-' + lang).click();
+      const svg = doc.querySelector('svg[role=img]'), home = svg.getScreenCTM().inverse(), say = (a, b) => found.add(`${preset}, ${lang}: ${a} / ${b}`);
+      // Where the ink of each label is, not the empty space around it. The Nile names run sideways, so they are left out.
+      const labels = [...svg.querySelectorAll('text')].filter(t => !t.closest('[transform*=rotate]')).map(t => {
+        const b = t.getBBox(), y = +t.getAttribute('y'); ctx.font = `${t.getAttribute('font-weight')} ${t.getAttribute('font-size')}px ${t.getAttribute('font-family')}`;
+        const m = ctx.measureText(t.textContent); return { t: t.textContent.replace(/[\u2067\u2069]/g, ''), x: b.x, r: b.x + b.width, y: y - m.actualBoundingBoxAscent, b: y + m.actualBoundingBoxDescent };
       });
-      const hits = [];
-      boxes.forEach((p, i) => { for (const q of boxes.slice(i + 1)) if (p.x < q.r - 1 && q.x < p.r - 1 && p.y < q.b - 1 && q.y < p.b - 1) hits.push(`${p.t} and ${q.t}`); });
-      return hits;
-    });
-    assert.deepEqual(hits, [], preset);
-  }
+      const meet = (p, q, gap) => p.x < q.r + gap && q.x < p.r + gap && p.y < q.b + gap && q.y < p.b + gap;
+      // Lines of the same label sit close together on purpose, so labels may nearly touch each other.
+      labels.forEach((p, i) => { for (const q of labels.slice(i + 1)) if (meet(p, q, -5)) say(p.t, q.t); });
+      // Badges, logos and station dots. A badge contains its own text.
+      const boxes = [...svg.querySelectorAll('rect')].map(e => {
+        const m = home.multiply(e.getScreenCTM()), g = k => +e.getAttribute(k); return { x: m.e + g('x') * m.a, y: m.f + g('y') * m.d, r: m.e + (g('x') + g('width')) * m.a, b: m.f + (g('y') + g('height')) * m.d };
+      }).filter(q => q.r - q.x < 100 && !(q.y > 2200 && q.x < 800)); // the key has its own small pictures
+      for (const p of labels) for (const q of boxes) {
+        const own = /^M\d$/.test(p.t) && p.x >= q.x && p.r <= q.r && p.y >= q.y && p.b <= q.b;
+        if (!own && meet(p, q, GAP)) say(p.t, `box at ${Math.round(q.x)},${Math.round(q.y)}`);
+      }
+      boxes.forEach((p, i) => { for (const q of boxes.slice(i + 1)) if (meet(p, q, 0)) say(`box at ${Math.round(p.x)},${Math.round(p.y)}`, `box at ${Math.round(q.x)},${Math.round(q.y)}`); });
+      // The metro lines, and the monorail and LRT.
+      for (const e of svg.querySelectorAll('path')) {
+        const w = +(e.getAttribute('stroke-width') || e.parentNode.getAttribute('stroke-width')), c = e.getAttribute('stroke');
+        if (!(w === 19 || w === 7 && c === '#6b7177')) continue;
+        for (let i = 0, n = e.getTotalLength(); i <= n; i += 4) {
+          const { x, y } = e.getPointAtLength(i), h = w / 2 + 1;
+          for (const p of labels) if (x + h > p.x && x - h < p.r && y + h > p.y && y - h < p.b) say(p.t, `line ${c}`);
+        }
+      }
+    }
+    return [...found];
+  });
+  assert.deepEqual(hits, []);
 });
 
 test('every station name sits next to its own dot', async () => {
