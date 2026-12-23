@@ -91,8 +91,19 @@ test('the shortest route sets the ticket price, whichever route is shown', async
   official.forEach(([a, b, n], i) => assert.deepEqual(got[i], [n, METRO.tickets.find(t => n <= t.upTo).public], `${a} to ${b}`));
 });
 
+test('travel times add up the stops on each line and the changes', async () => {
+  const { perStop: t, change } = METRO.times;
+  const trips = [[M1[0], M1.at(-1)], [M2[0], M2.at(-1)], ['Maadi', 'Heliopolis'], ['Heliopolis', 'Maadi'], ['Sudan', 'El Tawfikia']];
+  const stops = (l, a, b) => Math.abs(l.indexOf(a) - l.indexOf(b));
+  const [first, ...rest] = await site.visit(PAGE, { storage: saved({}), args: trips }, ({ win: { metro: m }, doc, args }) =>
+    [doc.querySelectorAll('#sum b')[2].textContent, ...args.map(([a, b]) => m.minutes(m.routes(a, b)[0]))]);
+  const maadi = Math.round(stops(M1, 'Maadi', 'Nasser') * t.M1 + stops(M3.trunk, 'Nasser', 'Heliopolis') * t.M3 + change);
+  assert.deepEqual(rest, [Math.round((M1.length - 1) * t.M1), Math.round((M2.length - 1) * t.M2), maadi, maadi, Math.round(2 * t.M3 + change)]);
+  assert.equal(first, '~' + maadi);
+});
+
 test('the page explains a price that comes from a shorter route', async () => {
-  const read = ({ doc }) => [doc.querySelectorAll('#sum b')[2].textContent, doc.querySelector('#out .note')?.textContent || ''];
+  const read = ({ doc }) => [doc.querySelectorAll('#sum b')[3].textContent, doc.querySelector('#out .note')?.textContent || ''];
   const [price, note] = await site.visit(PAGE, { storage: saved({ from: 'Hammamat El Qobba', to: 'Haroun' }) }, read);
   assert.equal(price, String(METRO.tickets.find(t => 16 <= t.upTo).public));
   assert.match(note, /shortest route, which is 16 stations/);
@@ -181,6 +192,7 @@ test('both languages show complete text for every rider and trip count', async (
             if (!$('verdict').innerText.trim()) bad.push(where + ': no answer about the pass');
           }
         }
+        if (doc.querySelector('.sum').scrollWidth > doc.querySelector('.sum').clientWidth) bad.push(`${a} to ${b}: the summary does not fit`);
         if (doc.documentElement.scrollWidth > win.innerWidth) bad.push(`${a} to ${b}: wider than the phone`);
       }
       return bad;

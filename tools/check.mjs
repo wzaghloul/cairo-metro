@@ -32,6 +32,7 @@ if (!rising(M.tickets, 'upTo')) say('Tickets are not in order');
 if (!rising(M.passes.prices, 'zones')) say('Passes are not in order');
 for (const r of ['public', 'senior', 'military', 'disability'])
   for (const p of [...M.tickets, ...M.passes.prices]) if (!(p[r] > 0)) say(`A price is missing for ${r}`);
+for (const [k, v] of [...['M1', 'M2', 'M3'].map(l => [l, M.times?.perStop?.[l]]), ['a change', M.times?.change]]) if (!(v > 0)) say(`The travel time is missing for ${k}`);
 
 console.log(bad.length ? bad.join('\n') : `All good: ${names.length} stations, ${M.landmarks.length} landmarks.`);
 process.exitCode = bad.length ? 1 : 0;

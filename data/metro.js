@@ -25,6 +25,11 @@ const METRO = {
     ]
   },
 
+  // Travel time in minutes, used for estimates. Waiting for the first train is not included.
+  // M1: the operator's Line 1 page says 79 minutes for 34 stops. M2: its Line 2 page says 38 for 19.
+  // M3 and the change: from the operator's trip planner, which uses round figures.
+  times: { perStop: { M1: 2.3, M2: 2, M3: 2 }, change: 5 },
+
   // Stations in riding order. The English name is the key used everywhere else in this file.
   lines: {
     M1: [

@@ -43,6 +43,7 @@ The "Regular trip?" section compares single tickets with a monthly pass for the 
 
 - Fares and pass prices are as of December 2026.
 - Tickets are priced by the number of stations on the shortest route, counting the one you start from. This matches the operator's own planner, checked on 23 December 2026.
+- Travel times are estimates: 2.3 minutes a stop on Line 1, 2 on Lines 2 and 3, and 5 for each change. No official end-to-end time was found for Line 3.
 - Zones 1 to 9, and zone 10 from Haroun to El Shams Club, match the operator's website. The rest of zone 10 and all of zone 11 come from a transport news site.
 - Line 4 is not included.
 

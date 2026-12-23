@@ -33,6 +33,7 @@ Unofficial, bilingual (Arabic and English) map and route planner for Cairo Metro
 - Tickets are priced by stations, passes by zones passed through, including the first
 - A monthly pass covers 60 trips in 30 days. Extra trips are priced as single tickets.
 - Riders with a disability are compared on the 3-month pass
+- Travel times are estimates from `METRO.times`, always shown with "~" or "about", without the wait for the first train
 - The starting station counts towards a fare: 9 stops is 10 stations. The shortest route sets the price, even when the route shown is longer. Both were checked against cairometro.gov.eg on 23 December 2026.
 
 ## Languages
@@ -66,6 +67,12 @@ Unofficial, bilingual (Arabic and English) map and route planner for Cairo Metro
 - Read expected prices and stations from `METRO`. Never type a price into a test.
 - A failing test means the site changed. Fix the site, or change the test only if the new behaviour is wanted.
 - The tests do not compare the PDF and PNG with the data, so export them again after a map change
+
+## Committing
+
+- Always commit finished changes without asking first. Group them into commits that each do one thing.
+- Commit as `24667125+wzaghloul@users.noreply.github.com`, never a real email address
+- Pushing to GitHub is separate: do it only when asked
 
 ## Before committing
 

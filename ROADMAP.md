@@ -34,7 +34,6 @@ Every page should have the AR/EN button and the date its facts were last checked
   - Work out the nearest station on the phone, and do not send or save the location
   - If permission is refused, say so and let the rider type a station as usual
   - Needs the real coordinates of all 84 stations. OpenStreetMap has them and allows reuse with credit
-- **Travel time:** an estimate for each trip, marked "about". See "Travel times" below
 - **Last train warning:** tell late riders when the last train leaves
 - **Longer passes:** compare 3-month and yearly passes too
 - **More riders:** students, families of martyrs, and free travel from age 70
@@ -54,7 +53,7 @@ The operator's planner was asked for all 86 pairs of neighbouring stations and 5
 - It gives 38 minutes for the whole of Line 2, the same as the [Line 2 page](https://cairometro.gov.eg/ar/operations/2)
 - No end-to-end time was found for Line 3
 
-Suggested estimate: 2.3 minutes a stop on Line 1, 2 on Lines 2 and 3, and 5 for each change. Timing real rides would improve it.
+The planner now shows this estimate: 2.3 minutes a stop on Line 1, 2 on Lines 2 and 3, and 5 for each change. Still to do: time real rides, above all on Line 3, and correct `times` in `data/metro.js`.
 
 ## Train times
 

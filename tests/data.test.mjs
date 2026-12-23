@@ -40,6 +40,7 @@ const mistakes = {
   'a logo on an unknown station': [m => { m.logos.toilet.push('Nowhere'); }, /unknown station/],
   'a missing ticket price': [m => { delete m.tickets[1].senior; }, /price is missing/i],
   'a missing pass price': [m => { delete m.passes.prices[0].military; }, /price is missing/i],
+  'a missing travel time': [m => { delete m.times.perStop.M3; }, /travel time is missing/],
   'tickets out of order': [m => { m.tickets.reverse(); }, /Tickets are not in order/]
 };
 for (const [name, [change, says]] of Object.entries(mistakes)) test(`the checker catches ${name}`, () => {
