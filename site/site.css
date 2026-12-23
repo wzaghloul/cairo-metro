@@ -1,0 +1,24 @@
+/* Shared by every page: colours, type, header, menu and language button. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#15171a);--ink:light-dark(#161616,#f3f3f1);--soft:light-dark(#555b61,#b3b9bf);--line:light-dark(#d9dce0,#3a3f45);--field:light-dark(#ffffff,#22262b);--pick:light-dark(#dbe7f7,#2b4470);--link:light-dark(#00559a,#8ec5ff);--m1:#0067b3;--m2:#d8232a;--m3:#00843d}
+*,*::before,*::after{box-sizing:border-box}*{min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.4 'Fira Sans Condensed',Cairo,system-ui,sans-serif;overflow-x:clip}
+[lang=ar],[lang=ar] body{font-family:Cairo,'Fira Sans Condensed',sans-serif}[lang=en]{font-family:'Fira Sans Condensed',Cairo,sans-serif}
+.in{max-width:760px;margin:0 auto;padding-inline:16px}
+button,input,select{font:inherit;color:inherit}
+a{color:var(--link)}
+:focus-visible{outline:3px solid #0067b3;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* Text written in both languages: only the chosen one shows. */
+html[lang=en] .ar,html[lang=ar] .en{display:none}
+
+header{background:#12284c;color:#fff;padding:10px 0 24px;border-bottom:8px solid #d8232a}header :focus-visible{outline-color:#8ec5ff}
+h1{margin:0;font-size:34px;line-height:1.05;font-weight:700}
+.bar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 12px;margin-bottom:16px}
+.bar nav{display:flex;flex-wrap:wrap;gap:0 16px}
+.bar nav a{display:flex;align-items:center;min-height:44px;color:#fff;text-decoration:none;font-size:17px;font-weight:600;border-block:3px solid transparent}
+.bar nav a:hover{border-bottom-color:#8fa3c4}.bar nav a[aria-current]{border-bottom-color:#fff}
+#lang{flex:none;display:flex;align-items:center;gap:4px;height:44px;padding:4px;border:2px solid #fff;border-radius:8px;background:none;color:#fff;font:700 17px 'Fira Sans Condensed',sans-serif;cursor:pointer}
+#lang span{padding:4px 9px;border-radius:4px}#lang .on{background:#fff;color:#12284c}
+footer{border-top:2px solid var(--line);padding-block:16px 36px;font-size:15px;color:var(--soft)}
+@media(max-width:420px){h1{font-size:30px}.bar nav{gap:0 13px}[lang=ar] .bar nav{gap:0 11px}[lang=ar] .bar nav a{font-size:15px}[lang=ar] .bar{column-gap:6px}}

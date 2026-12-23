@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 import { findBrowser, NO_BROWSER } from '../tools/browser.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const TYPE = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8' };
+const TYPE = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml' };
 const LIMIT = 60000;
 
 // Collects page errors from the very start of each page.
@@ -39,7 +39,7 @@ const runner = async () => {
       const ready = async () => {
         await wait(() => { const d = frame.contentDocument; return d && d.URL !== 'about:blank' && d.readyState !== 'loading' && !frame.contentWindow.leaving; }, job.path);
         page.win = frame.contentWindow; page.doc = frame.contentDocument;
-        await wait(() => page.win.pageErrors.length || page.win.metro || page.doc.querySelector('svg[role=img]'), job.path + ' to start');
+        await wait(() => page.win.pageErrors.some(e => !e.includes('fonts.googleapis.com')) || page.win.metro || page.doc.querySelector('svg[role=img]') || page.doc.querySelector('.bar') && !page.doc.querySelector('#view'), job.path + ' to start');
       };
       page.reload = async () => { page.win.leaving = true; page.win.location.reload(); await ready(); };
       frame.src = '/' + job.path;

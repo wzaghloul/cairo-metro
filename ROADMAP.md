@@ -4,13 +4,14 @@ Planned pages and open data questions for the Cairo Metro website. Last updated 
 
 ## Pages
 
+### Done
+
+- Home, planner, map and about pages
+
 ### Launch
 
-- **Home / planner:** the route planner, with links to the map and prices
-- **Map:** the zoomable map, with PDF and image downloads
 - **Tickets and passes:** prices as text, not pictures. Zones, who gets discounts, where to buy a pass, and the wallet card
 - **Train times:** first and last trains, how often they run, Ramadan hours. See "Train times" below
-- **About:** unofficial notice, sources, date prices were last checked, how to report a mistake
 
 ### Next
 

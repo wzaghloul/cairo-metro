@@ -4,13 +4,19 @@
 
 A bilingual (Arabic and English) schematic map of Cairo Metro Lines 1 to 3, and a route planner. Unofficial.
 
+- **Website:** https://cairo-metro.waleedzaghloul.workers.dev/
+- **Map maker:** https://cairo-metro.waleedzaghloul.workers.dev/map-maker/
+
 ## Files
 
 - `data/metro.js`: every station, zone, landmark, logo and price. The planner and both maps read this one file
-- `planner/index.html`: the route planner
-- `map/index.html`: the standard map as a web page
+- `index.html`: the home page
+- `planner/index.html`: the route planner. A link can open a trip, for example `planner/?from=Dokki&to=Giza`
+- `map/index.html`: the standard map, with zoom and downloads
+- `about/index.html`: sources, privacy and how to report a mistake
+- `site/`: the menu, language setting and styles that these pages share
 - `map/cairo-metro-map.pdf` and `.png`: the standard map for printing or sharing
-- `map-maker/index.html`: makes custom versions of the map. Switch zones, landmarks and each kind of logo on or off, pick the language, and save as PNG or SVG
+- `map-maker/index.html`: makes custom versions of the map. Switch zones, landmarks and each kind of logo on or off, pick the language, and save as PNG or SVG. It is online, but the site does not link to it
 - `map-maker/draw.js`: draws the map, for both the map page and the map maker
 - `map-maker/fonts.js`: Fira Sans Condensed and Cairo, embedded so that saved maps keep their lettering
 - `tools/`: scripts for checking the data and rebuilding the PDF and PNG

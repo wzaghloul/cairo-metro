@@ -1,0 +1,95 @@
+// The home, map and about pages, and the menu and language that all pages share.
+import { after, before, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { openSite } from './browser.mjs';
+
+const METRO = createRequire(import.meta.url)('../data/metro.js');
+const PAGES = ['index.html', 'planner/index.html', 'map/index.html', 'about/index.html'];
+let site;
+before(async () => { site = await openSite(); });
+after(() => site?.close());
+
+test('every page has the same menu, marks itself, and does not link the map maker', async () => {
+  for (const [i, page] of PAGES.entries()) {
+    const r = await site.visit(page, { width: 390 }, ({ win, doc }) => {
+      const a = [...doc.querySelectorAll('.bar nav a')];
+      return [a.map(x => new win.URL(x.href).pathname), a.findIndex(x => x.getAttribute('aria-current')), doc.querySelectorAll('a[href*="map-maker"]').length];
+    });
+    assert.deepEqual(r, [['/', '/planner/', '/map/', '/about/'], i, 0], page);
+  }
+});
+
+test('the language carries over from page to page, and every page fits a phone in both', async () => {
+  for (const page of PAGES) for (const width of [320, 390]) for (const lang of ['en', 'ar']) {
+    const r = await site.visit(page, { width, storage: { 'cairo-metro-lang': lang } }, ({ win, doc }) => {
+      const h = doc.documentElement;
+      return [h.lang, h.dir, h.scrollWidth <= win.innerWidth, doc.querySelector('#lang .on').textContent, /undefined|NaN|null|\[object/.test(doc.body.innerText)];
+    });
+    assert.deepEqual(r, [lang, lang === 'ar' ? 'rtl' : 'ltr', true, lang.toUpperCase(), false], `${page} ${width} ${lang}`);
+  }
+});
+
+test('on a phone, the menu and the language button share one row in both languages', async () => {
+  for (const lang of ['en', 'ar']) {
+    const h = await site.visit('index.html', { width: 390, storage: { 'cairo-metro-lang': lang } }, ({ doc }) => doc.querySelector('.bar').offsetHeight);
+    assert.ok(h < 60, `${lang}: ${h}px high`);
+  }
+});
+
+test('map labels stay in place on Arabic pages', async () => {
+  for (const page of ['index.html', 'map/index.html']) {
+    const d = await site.visit(page, { storage: { 'cairo-metro-lang': 'ar' } }, async ({ win, doc, wait }) =>
+      win.getComputedStyle(await wait(() => doc.querySelector('main svg text'), 'the map')).direction);
+    assert.equal(d, 'ltr', page);
+  }
+});
+
+test('the language button changes the page and is remembered', async () => {
+  const r = await site.visit('about/index.html', {}, async page => {
+    const h = () => page.doc.querySelector('h1').innerText.trim(), out = [h()];
+    page.doc.getElementById('lang').click(); out.push(h()); await page.reload(); out.push(h());
+    return out;
+  });
+  assert.deepEqual(r, ['About this site', 'عن الموقع', 'عن الموقع']);
+});
+
+test('the home page lists every station and price, and sends the trip to the planner', async () => {
+  const r = await site.visit('index.html', { storage: { 'cairo-metro-trip': JSON.stringify({ from: 'Giza', to: 'Nasser' }) } }, async ({ win, doc, wait }) => {
+    const $ = i => doc.getElementById(i);
+    await wait(() => doc.querySelector('#map svg'), 'the small map');
+    const start = [$('from').value, $('to').value];
+    $('from').value = 'Dokki'; doc.getElementById('lang').click();
+    return { start, kept: $('from').value, stations: [...new Set([...$('to').options].map(o => o.value))], prices: [...doc.querySelectorAll('#prices td')].map(t => parseInt(t.textContent)),
+      goes: new win.URL($('trip').action).pathname + '?' + new win.URLSearchParams(new win.FormData($('trip'))) };
+  });
+  assert.deepEqual(r.start, ['Giza', 'Nasser']);
+  assert.equal(r.kept, 'Dokki');
+  assert.deepEqual(r.stations.sort(), METRO.stations.map(s => s.en).sort());
+  assert.deepEqual(r.prices, METRO.tickets.map(t => t.public));
+  assert.equal(r.goes, '/planner/?from=Dokki&to=Nasser');
+});
+
+test('a planner link opens its trip, and a wrong one is ignored', async () => {
+  const read = ({ win, doc }) => [doc.getElementById('from').value, doc.getElementById('to').value, win.location.search];
+  assert.deepEqual(await site.visit('planner/index.html?from=Dokki&to=St.%20Teresa', {}, read), ['Dokki', 'St. Teresa', '']);
+  assert.deepEqual((await site.visit('planner/index.html?from=Atlantis&to=Giza', {}, read)).slice(0, 2), ['Maadi', 'Heliopolis']);
+});
+
+test('the map zooms, fits again, and keeps the middle in place', async () => {
+  const r = await site.visit('map/index.html', { width: 390 }, ({ doc }) => {
+    const v = doc.getElementById('view'), svg = v.querySelector('svg'), w = () => Math.round(svg.getBoundingClientRect().width), $ = i => doc.getElementById(i);
+    const middle = () => { const b = v.getBoundingClientRect(), s = svg.getBoundingClientRect(); return [(b.left + b.width / 2 - s.left) / s.width, (b.top + b.height / 2 - s.top) / s.height]; };
+    const out = { fits: w() === v.clientWidth, first: w() };
+    $('in').click(); $('in').click(); const a = middle(); $('in').click(); const b = middle();
+    out.bigger = w(); out.drift = Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]));
+    for (let i = 0; i < 20; i++) $('in').click(); out.most = w();
+    for (let i = 0; i < 20; i++) $('out').click(); out.least = w();
+    $('fit').click(); out.again = w();
+    out.files = [...doc.querySelectorAll('.save a')].map(x => x.getAttribute('href'));
+    return out;
+  });
+  assert.ok(r.fits); assert.ok(r.bigger > r.first * 3); assert.ok(r.drift < .01, `moved by ${r.drift}`);
+  assert.equal(r.most, 4240); assert.ok(r.least <= r.first && r.least > 100); assert.equal(r.again, r.first);
+  assert.deepEqual(r.files, ['cairo-metro-map.pdf', 'cairo-metro-map.png']);
+});

@@ -5,10 +5,13 @@ Unofficial, bilingual (Arabic and English) map and route planner for Cairo Metro
 ## Layout
 
 - `data/metro.js`: the only place for stations, zones, landmarks, logos and prices
+- `index.html`: home page. Its trip form opens `planner/?from=…&to=…`
+- `about/index.html`: sources, privacy, reporting mistakes. Update it when any of those change
+- `site/site.js`: menu and language (`SITE`), loaded in `<head>` by every page except the map maker. `site/site.css`: shared colours, type and header
 - `planner/index.html`: route planner and pass calculator
-- `map/index.html`: the standard map, which is the map maker's default settings
+- `map/index.html`: the standard map, which is the map maker's default settings, with zoom and downloads. `#export` shows the map alone, for `export-map.mjs`
 - `map/cairo-metro-map.pdf`, `.png`: exports, never edited by hand
-- `map-maker/index.html`: custom maps
+- `map-maker/index.html`: custom maps. Online, but linked only from the READMEs. Do not add it to the site
 - `map-maker/draw.js`: draws the map as SVG for both map pages. Line shapes, zone shapes, the Nile and icon drawings are here
 - `map-maker/fonts.js`: embedded fonts, needed for saved SVG and PNG files
 - `tools/check.mjs`: finds mistakes in the data
@@ -42,7 +45,8 @@ Unofficial, bilingual (Arabic and English) map and route planner for Cairo Metro
 ## Languages
 
 - `README.md` and `README.ar.md` say the same thing. Change both together.
-- Every page needs the AR/EN button. The chosen language leads and the other follows.
+- Every page needs the AR/EN button, from `SITE.bar()`. The chosen language leads and the other follows. Longer text uses the classes `en` and `ar`, and only the chosen one shows.
+- Any element that holds the map needs `dir="ltr"`, or its labels move on Arabic pages
 - Arabic pages are right to left: use logical CSS properties (`inset-inline-start`, `padding-inline-start`), not left and right
 - Arabic counting has its own forms for 1, 2, 3 to 10, and 11 and up: use `arN` and `arS` in the planner
 - In `draw.js`, wrap Arabic with `rtl()` so that mixed digits keep their order

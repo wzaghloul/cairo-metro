@@ -10,7 +10,7 @@ import { findBrowser, NO_BROWSER } from './browser.mjs';
 const root = fileURLToPath(new URL('..', import.meta.url)), browser = findBrowser();
 if (!browser) { console.error(NO_BROWSER); process.exit(1); }
 
-const page = pathToFileURL(join(root, 'map/index.html')).href;
+const page = pathToFileURL(join(root, 'map/index.html')).href + '#export';
 const profile = mkdtempSync(join(tmpdir(), 'metro-map-'));
 const run = (file, args) => {
   const out = join(root, 'map', file), started = Date.now() - 2000;

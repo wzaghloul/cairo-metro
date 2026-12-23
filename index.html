@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cairo Metro: trips, prices and map · مترو القاهرة</title>
+<meta name="description" content="Plan a trip on Cairo Metro Lines 1 to 3, see the ticket price and travel time, and get the map. In Arabic and English. Unofficial.">
+<link rel="icon" href="site/icon.svg">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800&family=Fira+Sans+Condensed:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="site/site.css">
+<script src="site/site.js"></script>
+<script src="data/metro.js"></script>
+<script src="map-maker/fonts.js"></script>
+<script src="map-maker/draw.js"></script>
+<style>
+.second{margin:6px 0 0;font-size:22px;font-weight:600;line-height:1.2}
+form{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+.box{position:relative}
+.box label{position:absolute;inset-inline-start:14px;top:8px;font-size:14px;font-weight:600;color:var(--soft);pointer-events:none}
+.box select{width:100%;height:62px;padding:22px 10px 4px;border:2px solid light-dark(#fff,#7f93b5);border-radius:8px;background:var(--field);color:var(--ink);font-size:20px;font-weight:600;text-overflow:ellipsis}
+form button{grid-column:1/-1;min-height:54px;border:0;border-radius:8px;background:#d8232a;color:#fff;font-size:21px;font-weight:700;cursor:pointer}
+form button:hover{background:#b91b22}
+main{padding-block:28px 40px}
+h2{margin:0 0 12px;font-size:26px;line-height:1.2}
+section+section{margin-top:40px}
+.map{display:block;border:2px solid var(--line);border-radius:8px;overflow:hidden;background:#fff}
+.map svg{display:block;width:100%;height:auto}
+.go{display:inline-flex;align-items:center;min-height:44px;margin-top:8px;font-size:19px;font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:20px}
+th,td{padding:10px 0;border-bottom:2px solid var(--line);text-align:start;font-weight:500}
+tr:first-child>*{border-top:4px solid var(--ink)}
+td{text-align:end;font-weight:700;font-size:24px}
+.note{margin:12px 0 0;font-size:16px;color:var(--soft)}
+@media(max-width:520px){form{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+<script>SITE.bar()</script>
+<div class="in">
+  <h1><span class="en">Cairo Metro</span><span class="ar">مترو القاهرة</span></h1>
+  <p class="second"><span class="en" lang="ar" dir="rtl">مترو القاهرة</span><span class="ar" lang="en" dir="ltr">Cairo Metro</span></p>
+  <form id="trip" action="planner/">
+    <div class="box"><label for="from"><span class="en">From · من</span><span class="ar">من · From</span></label><select id="from" name="from"></select></div>
+    <div class="box"><label for="to"><span class="en">To · إلى</span><span class="ar">إلى · To</span></label><select id="to" name="to"></select></div>
+    <button><span class="en">Show my trip</span><span class="ar">اعرض رحلتي</span></button>
+  </form>
+</div>
+</header>
+<main class="in">
+  <section>
+    <h2><span class="en">Map</span><span class="ar">الخريطة</span></h2>
+    <a class="map" id="map" href="map/" dir="ltr"></a>
+    <a class="go" id="go" href="map/"><span class="en">Open the full map</span><span class="ar">افتح الخريطة كاملة</span></a>
+  </section>
+  <section>
+    <h2><span class="en">Ticket prices</span><span class="ar">أسعار التذاكر</span></h2>
+    <table id="prices"></table>
+    <p class="note" id="checked"></p>
+  </section>
+</main>
+<footer><div class="in"><span class="en">Unofficial. This site is not connected to the Cairo Metro or its operators.</span><span class="ar">موقع غير رسمي، ولا يتبع مترو القاهرة ولا الشركات المشغّلة له.</span></div></footer>
+<script>
+{
+const $ = i => document.getElementById(i), { M1, M2, M3 } = METRO.lines;
+const station = Object.fromEntries(METRO.stations.map(s => [s.en, s]));
+for (const i of ['map', 'go']) $(i).href = SITE.link('map/');
+$('trip').action = SITE.link('planner/');
+
+// Start with the last trip, if there is one.
+const last = { from: 'Maadi', to: 'Heliopolis' };
+try { const s = JSON.parse(localStorage.getItem('cairo-metro-trip')); if (station[s?.from] && station[s?.to]) Object.assign(last, { from: s.from, to: s.to }); } catch {}
+
+const words = () => {
+  const ar = SITE.lang === 'ar', name = n => ar ? `${station[n].ar} · ${n}` : `${n} · ${station[n].ar}`;
+  const lines = [[1, M1], [2, M2], [3, [...M3.trunk, ...M3.north, ...M3.south]]];
+  for (const id of ['from', 'to']) {
+    const now = $(id).value || last[id];
+    $(id).innerHTML = lines.map(([n, l]) => `<optgroup label="${ar ? 'الخط' : 'Line'} ${n}">${l.map(s => `<option value="${s}">${name(s)}</option>`).join('')}</optgroup>`).join('');
+    $(id).value = now;
+  }
+  $('prices').innerHTML = METRO.tickets.map(t => `<tr><th scope="row">${ar ? `حتى ${t.upTo} ${t.upTo < 11 ? 'محطات' : 'محطة'}` : `Up to ${t.upTo} stations`}</th><td>${ar ? `${t.public} جنيه` : `EGP ${t.public}`}</td></tr>`).join('');
+  $('checked').textContent = ar ? `للتذكرة الواحدة، حتى ${METRO.checked.ar}. احسب محطة الركوب أيضًا. يعرض مخطط الرحلات الأسعار المخفضة والاشتراكات.`
+    : `For one trip, as of ${METRO.checked.en}. Count the station you start from too. The planner also shows reduced fares and passes.`;
+  $('map').setAttribute('aria-label', ar ? 'افتح خريطة المترو كاملة' : 'Open the full metro map');
+};
+addEventListener('sitelang', words); words();
+
+// The middle of the real map, so that it is always up to date.
+const map = createMap(METRO);
+map.ready.then(() => { $('map').innerHTML = `<svg aria-hidden="true" viewBox="250 1010 1300 800">${map.draw(map.settings())}</svg>`; });
+}
+</script>
+</body>
+</html>

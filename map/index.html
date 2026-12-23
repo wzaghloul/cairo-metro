@@ -2,26 +2,102 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=2120">
-<title>Cairo Metro network map</title>
-<meta name="description" content="Bilingual Arabic and English map of Cairo Metro Lines 1 to 3, with fare zones, prices and landmarks.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cairo Metro network map · خريطة مترو القاهرة</title>
+<meta name="description" content="Bilingual Arabic and English map of Cairo Metro Lines 1 to 3, with fare zones, prices and landmarks. Zoom in, or save it as a PDF or picture.">
+<link rel="icon" href="../site/icon.svg">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800&family=Fira+Sans+Condensed:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../site/site.css">
+<script src="../site/site.js"></script>
 <script src="../data/metro.js"></script>
 <script src="../map-maker/fonts.js"></script>
 <script src="../map-maker/draw.js"></script>
 <style>
+body{display:flex;flex-direction:column;height:100vh;height:100dvh}
+header{flex:none;padding-bottom:12px}.bar{margin-bottom:8px}
+.head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px 16px}
+.save{display:flex;gap:8px}
+.save a{display:flex;align-items:center;min-height:44px;padding:0 14px;border:2px solid #fff;border-radius:8px;color:#fff;text-decoration:none;font-weight:600}
+.save a:hover{background:#fff;color:#12284c}
+main{position:relative;flex:1;min-height:0}
+#view{position:absolute;inset:0;overflow:auto;display:flex;background:light-dark(#dfe3e8,#0e1012);touch-action:pan-x pan-y;cursor:grab}
+#view.held{cursor:grabbing;user-select:none}
+#view svg{flex:none;display:block;margin:0 auto auto;background:#fff}
+.zoom{position:absolute;inset-inline-end:16px;bottom:16px;display:flex;gap:8px}
+.zoom button{width:52px;height:52px;border:0;border-radius:8px;background:#12284c;color:#fff;font-size:26px;font-weight:700;line-height:1;cursor:pointer;box-shadow:0 2px 8px #0005}
+.zoom #fit{font-size:17px}
+/* Printing, and tools/export-map.mjs, use the map alone at full size. */
 @page{size:2120px 3000px;margin:0}
-body{margin:0;background:#fff}
-svg{display:block;width:2120px;height:3000px}
+@media print{body{display:block;height:auto;background:#fff}header,.zoom{display:none}main,#view{position:static;overflow:visible;display:block}#view svg{width:2120px!important;height:3000px!important;margin:0}}
+.export body{display:block;height:auto;background:#fff}.export header,.export .zoom{display:none}.export main,.export #view{position:static;overflow:visible;display:block}.export #view svg{width:2120px!important;height:3000px!important;margin:0}
 </style>
+<script>if(location.hash==='#export')document.documentElement.classList.add('export')</script>
 </head>
 <body>
-<noscript>The map needs JavaScript. You can open <a href="cairo-metro-map.pdf">the PDF</a> instead.</noscript>
+<header>
+<script>SITE.bar()</script>
+<div class="in head">
+  <h1><span class="en">Metro map</span><span class="ar">خريطة المترو</span></h1>
+  <div class="save"><a href="cairo-metro-map.pdf" download><span class="en">Save PDF</span><span class="ar">حفظ PDF</span></a><a href="cairo-metro-map.png" download><span class="en">Save picture</span><span class="ar">حفظ صورة</span></a></div>
+</div>
+</header>
+<main>
+  <div id="view" tabindex="0" dir="ltr"><noscript>The map needs JavaScript. You can open <a href="cairo-metro-map.pdf">the PDF</a> instead.</noscript></div>
+  <div class="zoom"><button type="button" id="in">+</button><button type="button" id="out">−</button><button type="button" id="fit"></button></div>
+</main>
 <script>
 // The standard version of the map: the map maker's default settings.
 {
-const map = createMap(METRO);
+const map = createMap(METRO), $ = i => document.getElementById(i), view = $('view');
+let zoom = 0, fitted = true;
+// The whole width on a phone, and a readable size on a large screen.
+const fit = () => Math.min(view.clientWidth / map.W, 1), least = () => Math.min(fit(), view.clientHeight / map.H), MOST = 2;
+
+// Changes the size while the point (x, y) of the screen stays on the same spot of the map.
+const zoomTo = (z, x, y) => {
+  const svg = view.querySelector('svg'); if (!svg) return;
+  const b = view.getBoundingClientRect(); x ??= b.left + b.width / 2; y ??= b.top + b.height / 2;
+  let r = svg.getBoundingClientRect(); const px = (x - r.left) / zoom, py = (y - r.top) / zoom;
+  zoom = Math.max(least(), Math.min(MOST, z)); svg.style.width = map.W * zoom + 'px'; svg.style.height = map.H * zoom + 'px';
+  r = svg.getBoundingClientRect(); view.scrollLeft += r.left + px * zoom - x; view.scrollTop += r.top + py * zoom - y;
+};
+const by = (f, x, y) => { fitted = false; zoomTo(zoom * f, x, y); };
+const whole = () => { fitted = true; zoom ||= 1; zoomTo(fit()); view.scrollTop = view.scrollLeft = 0; };
+
+$('in').onclick = () => by(1.5); $('out').onclick = () => by(1 / 1.5); $('fit').onclick = whole;
+view.addEventListener('dblclick', e => by(2, e.clientX, e.clientY));
+view.addEventListener('wheel', e => { if (e.ctrlKey || e.metaKey) { e.preventDefault(); by(Math.exp(-e.deltaY / 200), e.clientX, e.clientY); } }, { passive: false });
+view.addEventListener('keydown', e => { if (e.key === '+' || e.key === '=') by(1.5); else if (e.key === '-') by(1 / 1.5); else if (e.key === '0') whole(); });
+
+// Two fingers zoom and move the map. One finger scrolls by itself.
+let grip = null;
+const pinch = ([a, b]) => ({ d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2 });
+view.addEventListener('touchstart', e => { grip = e.touches.length === 2 ? pinch(e.touches) : null; });
+view.addEventListener('touchmove', e => {
+  if (e.touches.length !== 2 || !grip) return;
+  e.preventDefault(); const now = pinch(e.touches);
+  view.scrollLeft += grip.x - now.x; view.scrollTop += grip.y - now.y; by(now.d / grip.d, now.x, now.y); grip = now;
+}, { passive: false });
+view.addEventListener('touchend', () => { grip = null; });
+
+// Dragging with a mouse.
+view.addEventListener('pointerdown', e => {
+  if (e.pointerType !== 'mouse' || e.button || e.offsetX > view.clientWidth && e.target === view) return;
+  view.classList.add('held');
+  const move = m => { view.scrollLeft -= m.movementX; view.scrollTop -= m.movementY; };
+  const stop = () => { view.classList.remove('held'); removeEventListener('pointermove', move); };
+  addEventListener('pointermove', move); addEventListener('pointerup', stop, { once: true }); addEventListener('pointercancel', stop, { once: true });
+});
+
+const words = () => {
+  const ar = SITE.lang === 'ar', say = (i, e, a) => $(i).setAttribute('aria-label', ar ? a : e);
+  say('in', 'Zoom in', 'تكبير'); say('out', 'Zoom out', 'تصغير'); say('view', 'Metro map, scroll to move', 'خريطة المترو، مرّر للتحريك'); $('fit').textContent = ar ? 'الكل' : 'Fit';
+};
+addEventListener('sitelang', words); words();
 map.ready.then(() => {
-  document.body.innerHTML = `<svg role="img" aria-label="Cairo Metro network map" viewBox="0 0 ${map.W} ${map.H}">${map.draw(map.settings())}</svg>`;
+  view.innerHTML = `<svg role="img" aria-label="Cairo Metro network map" viewBox="0 0 ${map.W} ${map.H}">${map.draw(map.settings())}</svg>`;
+  whole();
+  new ResizeObserver(() => { if (fitted) whole(); }).observe(view);
 });
 }
 </script>
