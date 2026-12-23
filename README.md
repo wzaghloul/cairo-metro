@@ -4,17 +4,24 @@ A bilingual (Arabic and English) schematic map of Cairo Metro Lines 1 to 3, and 
 
 ## Files
 
-- `map/index.html`: the map as a web page
-- `map/cairo-metro-map.pdf` and `.png`: the map for printing or sharing
-- `map/source.dc.html`: the map's source; station positions, labels and landmarks are in the arrays near the end
-- `map/build.mjs`: rebuilds `map/index.html` from the source with `node map/build.mjs`
-- `map-maker/index.html`: makes custom versions of the map. Switch zones, landmarks and each kind of logo on or off, pick the language, and save as PNG or SVG. The stations for each logo are listed in `LOGOS` in the script
-- `map-maker/fonts.js`: Fira Sans Condensed and Cairo (SIL Open Font License 1.1), embedded so that saved maps keep their lettering
-- `planner/index.html`: the route planner, with all station and fare data in the script
+- `data/metro.js`: every station, zone, landmark, logo and price. The planner and both maps read this one file
+- `planner/index.html`: the route planner
+- `map/index.html`: the standard map as a web page
+- `map/cairo-metro-map.pdf` and `.png`: the standard map for printing or sharing
+- `map-maker/index.html`: makes custom versions of the map. Switch zones, landmarks and each kind of logo on or off, pick the language, and save as PNG or SVG
+- `map-maker/draw.js`: draws the map, for both the map page and the map maker
+- `map-maker/fonts.js`: Fira Sans Condensed and Cairo, embedded so that saved maps keep their lettering
+- `tools/`: scripts for checking the data and rebuilding the PDF and PNG
 
-Open either `index.html` in a browser. Nothing needs installing. The pages load their fonts from Google Fonts and use system fonts offline.
+Open any `index.html` in a browser. Nothing needs installing, and it works offline. The planner uses system fonts offline.
 
-The PDF and PNG are exports, so `build.mjs` does not update them.
+## Changing a price or a station
+
+1. Edit `data/metro.js`
+2. Run `node tools/check.mjs` to catch mistakes
+3. Run `node tools/export-map.mjs` to rebuild the PDF and PNG (needs Node.js, and Chrome or Edge)
+
+The web pages pick up the change by themselves.
 
 ## How the planner chooses a route
 

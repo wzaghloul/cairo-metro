@@ -1,0 +1,37 @@
+// Checks data/metro.js for mistakes. Run: node tools/check.mjs
+import { createRequire } from 'node:module';
+const M = createRequire(import.meta.url)('../data/metro.js');
+const bad = [], say = t => bad.push(t);
+const { M1, M2, M3 } = M.lines;
+const lines = { M1, M2, 'M3 trunk': M3.trunk, 'M3 north': M3.north, 'M3 south': M3.south };
+const names = M.stations.map(s => s.en), known = new Set(names);
+const twice = a => a.filter((x, i) => a.indexOf(x) !== i);
+
+for (const n of twice(names)) say(`Station listed twice: ${n}`);
+for (const [l, a] of Object.entries(lines)) {
+  for (const n of a) if (!known.has(n)) say(`${l} has a station with no entry in stations: ${n}`);
+  for (const n of twice(a)) say(`${l} lists ${n} twice`);
+}
+const used = new Set(Object.values(lines).flat());
+for (const s of M.stations) {
+  if (!used.has(s.en)) say(`${s.en} is not on any line`);
+  if (!/[\u0621-\u064a]/.test(s.ar || '')) say(`${s.en} has no Arabic name`);
+  if (!M.zoneNumbers[s.zone]) say(`${s.en} is in zone ${s.zone}, which does not exist`);
+  if (!(s.at?.length === 2 && s.at[0] > 0 && s.at[0] < 2120 && s.at[1] > 170 && s.at[1] < 3000)) say(`${s.en} is off the map`);
+  if (!'rlab'.includes(s.label || '?')) say(`${s.en} needs a label side: r, l, a or b`);
+  const at = [M1, M2, [...M3.trunk, ...M3.north, ...M3.south]].filter(l => l.includes(s.en)).length;
+  if ((at > 1) !== (s.kind === 'change')) say(`${s.en} is on ${at} line(s), but its kind is ${s.kind || 'not set'}`);
+}
+for (const [k, a] of Object.entries(M.logos)) {
+  for (const n of a) if (!known.has(n)) say(`The ${k} logo names an unknown station: ${n}`);
+  for (const n of twice(a)) say(`The ${k} logo lists ${n} twice`);
+}
+for (const n of M.zonesToConfirm) if (!known.has(n)) say(`zonesToConfirm has an unknown station: ${n}`);
+const rising = (a, k) => a.every((x, i) => !i || x[k] > a[i - 1][k]);
+if (!rising(M.tickets, 'upTo')) say('Tickets are not in order');
+if (!rising(M.passes.prices, 'zones')) say('Passes are not in order');
+for (const r of ['public', 'senior', 'military', 'disability'])
+  for (const p of [...M.tickets, ...M.passes.prices]) if (!(p[r] > 0)) say(`A price is missing for ${r}`);
+
+console.log(bad.length ? bad.join('\n') : `All good: ${names.length} stations, ${M.landmarks.length} landmarks.`);
+process.exitCode = bad.length ? 1 : 0;

@@ -1,0 +1,66 @@
+# Cairo Metro
+
+Unofficial, bilingual (Arabic and English) map and route planner for Cairo Metro Lines 1 to 3. Static pages with no framework and nothing to install. Planned host: Cloudflare Pages. See `ROADMAP.md` for planned pages and open data questions.
+
+## Layout
+
+- `data/metro.js`: the only place for stations, zones, landmarks, logos and prices
+- `planner/index.html`: route planner and pass calculator
+- `map/index.html`: the standard map, which is the map maker's default settings
+- `map/cairo-metro-map.pdf`, `.png`: exports, never edited by hand
+- `map-maker/index.html`: custom maps
+- `map-maker/draw.js`: draws the map as SVG for both map pages. Line shapes, zone shapes, the Nile and icon drawings are here
+- `map-maker/fonts.js`: embedded fonts, needed for saved SVG and PNG files
+- `tools/check.mjs`: finds mistakes in the data
+- `tools/export-map.mjs`: rebuilds the PDF and PNG with the installed Chrome or Edge
+- `private/`: git-ignored drafts
+
+## Changing data
+
+- Edit `data/metro.js`, run `node tools/check.mjs`, then `node tools/export-map.mjs`
+- Never copy a station, zone or price into a page. Read it from `METRO`.
+- The English name is the key. To rename a station, change it in `stations`, `lines` and `logos`; the checker catches misses.
+- A new station also needs a position (`at`). If a line gets longer, its path in `draw.js` changes too.
+- Update `checked` when prices have been checked again.
+- `data/metro.js` is a plain script, not a module, so that the pages also work when opened straight from a folder.
+
+## Planner rules
+
+- Fewest changes first, then fewest stops
+- Line 3 is two services that split at Kit Kat (`SV` in the planner script). Going from one western branch to the other is a change at Kit Kat.
+- Tickets are priced by stations, passes by zones passed through, including the first
+- A monthly pass covers 60 trips in 30 days. Extra trips are priced as single tickets.
+- Riders with a disability are compared on the 3-month pass
+- It is not confirmed whether the starting station counts towards a fare, so trips of exactly 9, 16 or 23 stops show both prices
+
+## Languages
+
+- Every page needs the AR/EN button. The chosen language leads and the other follows.
+- Arabic pages are right to left: use logical CSS properties (`inset-inline-start`, `padding-inline-start`), not left and right
+- Arabic counting has its own forms for 1, 2, 3 to 10, and 11 and up: use `arN` and `arS` in the planner
+- In `draw.js`, wrap Arabic with `rtl()` so that mixed digits keep their order
+
+## Design
+
+- German U-Bahn style: thick lines, 45 and 90 degree bends, north is up
+- Header navy `#12284C` with a red `#D8232A` stripe
+- M1 blue `#0067B3`, M2 red `#D8232A`, M3 green `#00843D`
+- Fira Sans Condensed for English, Cairo for Arabic
+- Service logos are black, landmark logos are brown `#7A4A21`
+- Check phone width (390 px), and light and dark mode, after every visual change
+
+## Data rules
+
+- Never guess station facts. Unknown stays marked as unknown. Add a source and a date for what is known.
+- A toilet logo needs an official source or a dated check in person
+- Do not copy Google Maps data. OpenStreetMap is fine with credit.
+- Line 4 is left out until it opens
+- Keep the "unofficial" notice and the date prices were last checked
+
+## Before committing
+
+- Run `node tools/check.mjs`
+- After any change to the map, run `node tools/export-map.mjs` and look at the PNG
+- After changing planner logic, test every pair of stations: routes must be connected, with the fewest changes and then the fewest stops
+- Never commit tokens, `.env`, `.dev.vars` or anything in `private/`
+- Code is MIT, map images are CC BY 4.0, fonts are OFL. Keep their license files.
