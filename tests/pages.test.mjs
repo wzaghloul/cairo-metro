@@ -72,14 +72,17 @@ test('the home page lists every station and price, and sends the trip to the pla
   assert.equal(r.goes, '/planner/?from=Dokki&to=Nasser');
 });
 
-test('on a computer, the map opens whole, and the wheel zooms towards the pointer', async () => {
+test('on a computer, the map opens between whole and full width, and the wheel zooms towards the pointer', async () => {
   const r = await site.visit('map/index.html', { width: 1280, height: 800 }, ({ win, doc }) => {
-    const v = doc.getElementById('view'), svg = v.querySelector('svg'), box = () => svg.getBoundingClientRect(), a = v.getBoundingClientRect(), s = box();
+    const v = doc.getElementById('view'), svg = v.querySelector('svg'), box = () => svg.getBoundingClientRect(), a = v.getBoundingClientRect(); let s = box();
+    const opened = s.width / a.width, kitkat = s.top + 1100 / 3000 * s.height, seen = kitkat > a.top && kitkat < a.bottom;
+    doc.getElementById('fit').click(); s = box();
     const inside = s.top >= a.top - 1 && s.bottom <= a.bottom + 1 && s.left >= a.left && s.right <= a.right, centred = Math.abs(s.left - a.left - (a.right - s.right)) < 3;
     const wheel = () => v.dispatchEvent(new win.WheelEvent('wheel', { deltaY: -120, clientX: 640, clientY: 500, bubbles: true, cancelable: true }));
     for (let i = 0; i < 6; i++) wheel(); const p = box(), at = [(640 - p.left) / p.width, (500 - p.top) / p.height]; wheel(); const q = box();
-    return { inside, centred, grew: p.width / s.width, drift: Math.max(Math.abs(at[0] - (640 - q.left) / q.width), Math.abs(at[1] - (500 - q.top) / q.height)), hint: doc.getElementById('hint').hidden };
+    return { opened, seen, fits: s.width / a.width, inside, centred, grew: p.width / s.width, drift: Math.max(Math.abs(at[0] - (640 - q.left) / q.width), Math.abs(at[1] - (500 - q.top) / q.height)), hint: doc.getElementById('hint').hidden };
   });
+  assert.ok(r.opened > r.fits * 1.25 && r.opened < .85, `opens at ${r.opened} of the width, fits at ${r.fits}`); assert.ok(r.seen);
   assert.ok(r.inside && r.centred); assert.ok(r.grew > 4, `grew ${r.grew}`); assert.ok(r.drift < .01, `moved by ${r.drift}`); assert.ok(r.hint);
 });
 
