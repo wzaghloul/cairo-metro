@@ -29,7 +29,7 @@ Unofficial, bilingual (Arabic and English) map and route planner for Cairo Metro
 - Never copy a station, zone or price into a page. Read it from `METRO`.
 - The English name is the key. To rename a station, change it in `stations`, `lines` and `logos`; the checker catches misses.
 - A label must not touch a line, badge, logo, dot or other label, in any language or preset. `tests/map.test.mjs` checks this; fix a hit with `shift: [x, y]` on the station.
-- A new station also needs a position (`at`). If a line gets longer, its path in `draw.js` changes too.
+- A new station also needs a position on the drawn map (`at`) and its real one (`geo`, from OpenStreetMap, which must stay credited). If a line gets longer, its path in `draw.js` changes too.
 - Update `checked` when prices have been checked again.
 - `data/metro.js` is a plain script, not a module, so that the pages also work when opened straight from a folder.
 
@@ -40,6 +40,7 @@ Unofficial, bilingual (Arabic and English) map and route planner for Cairo Metro
 - Tickets are priced by stations, passes by zones passed through, including the first
 - A monthly pass covers 60 trips in 30 days. Extra trips are priced as single tickets.
 - Riders with a disability are compared on the 3-month pass
+- Location: ask for permission only when a rider picks "Use current location". Never send or save the position.
 - Travel times are estimates from `METRO.times`, always shown with "~" or "about", without the wait for the first train
 - The starting station counts towards a fare: 9 stops is 10 stations. The shortest route sets the price, even when the route shown is longer. Both were checked against cairometro.gov.eg on 23 December 2026.
 

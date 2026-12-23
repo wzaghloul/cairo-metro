@@ -27,6 +27,8 @@
 [role=option] .n{flex:1}
 [role=option] small{display:block;font-size:14px;color:var(--soft)}
 .none{padding:12px 10px;color:var(--soft)}
+.here{border-bottom:2px solid var(--line);border-radius:5px 5px 0 0!important;font-weight:600}.here svg{flex:none;color:var(--link)}
+#where{margin:10px 0 0;font-size:16px;font-weight:500}#where:empty{display:none}
 .b{flex:none;display:inline-block;min-width:36px;padding:2px 6px;border-radius:5px;color:#fff;font-weight:700;font-size:16px;line-height:1.35;text-align:center}
 </style>
 <header>
@@ -38,6 +40,7 @@
     <div class="box"><label for="to" data-t="to">To · إلى</label><input id="to" role="combobox" aria-expanded="false" aria-controls="to-l" aria-autocomplete="list" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Station or area" dir="auto"><ul id="to-l" role="listbox" aria-label="End stations" hidden></ul></div>
     <button id="swap" type="button" aria-label="Swap start and end"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 20V4M3 8l4-4 4 4M17 4v16M13 16l4 4 4-4"/></svg></button>
   </div>
+  <p id="where" role="status"></p>
 </div></header>
 
 <style>
@@ -113,7 +116,7 @@ summary svg{flex:none}details[open] summary svg{transform:rotate(180deg)}
 {
 // Stations, zones and prices come from data/metro.js.
 const ST={},{M1:a1,M2:a2,M3:{trunk:a3,north:nb,south:sb}}=METRO.lines;
-for(const s of METRO.stations)ST[s.en]={en:s.en,ar:s.ar,z:s.zone,k:[s.words,s.mapAr].filter(Boolean).join(' '),ls:new Set()};
+for(const s of METRO.stations)ST[s.en]={en:s.en,ar:s.ar,geo:s.geo,z:s.zone,k:[s.words,s.mapAr].filter(Boolean).join(' '),ls:new Set()};
 [a1,a2,[...a3,...nb,...sb]].forEach((l,i)=>l.forEach(n=>ST[n].ls.add(i+1)));
 // Line 3 runs as two services that split at Kit Kat.
 const SV=[{l:1,s:a1},{l:2,s:a2},{l:3,s:[...a3,...nb]},{l:3,s:[...a3,...sb]}];
@@ -258,15 +261,36 @@ const draw=()=>{
   if($('alt'))$('alt').onclick=()=>{state.alt=state.alt?0:1;state.legs=[];draw();scrollTo(0,0)};
 };
 
+// The first choice for the start. The browser asks for permission only when someone picks it.
+const HERE='#here',canLocate=isSecureContext&&'geolocation' in navigator;
+let where=null,asked=0; // what the line under the boxes says, as [English, Arabic]
+const tell=w=>{where=w;$('where').textContent=w?pick2(...w):''};
+// Kilometres in a straight line, close enough across one city
+const km=([a,b],[c,d])=>Math.hypot((a-c)*111.2,(b-d)*96.2);
+const nearest=p=>names.map(n=>({n,km:km(p,ST[n].geo)})).sort((a,b)=>a.km-b.km)[0];
+const far=x=>x<1?[`${Math.max(50,Math.round(x*20)*50)} m`,`${Math.max(50,Math.round(x*20)*50)} متر`]:[`${x.toFixed(1)} km`,`${x.toFixed(1)} كم`];
+const locate=done=>{
+  const me=++asked;tell(['Finding your location…','جارٍ تحديد موقعك…']);
+  navigator.geolocation.getCurrentPosition(({coords:c})=>{
+    if(me!==asked)return; // another station was chosen in the meantime
+    const s=nearest([c.latitude,c.longitude]),[e,a]=far(s.km);
+    if(s.km>25)return tell([`You are too far from the metro. The nearest station is ${s.n}, ${e} away.`,`أنت بعيد عن المترو. أقرب محطة هي ${ST[s.n].ar}، على بُعد ${a}.`]);
+    done(s.n);
+    const rough=c.accuracy>800?[' Your location is only approximate, so check that this is right.',' موقعك تقريبي، لذلك تأكد من المحطة.']:['',''];
+    tell([`${s.n} is the nearest station, about ${e} away in a straight line.${rough[0]}`,`${ST[s.n].ar} هي أقرب محطة، على بُعد ${a} تقريبًا في خط مستقيم.${rough[1]}`]);
+  },x=>{if(me===asked)tell(x.code===1?['Location is blocked for this site. Type a station instead, or allow it in your browser settings.','الموقع محظور لهذه الصفحة. اكتب اسم المحطة، أو اسمح به من إعدادات المتصفح.']
+    :['Your location could not be found. Type a station instead.','تعذر تحديد موقعك. اكتب اسم المحطة.'])},{enableHighAccuracy:true,timeout:15000,maximumAge:60000});
+};
 const combo=id=>{
   const inp=$(id),ul=$(id+'-l');let items=[],at=-1;
   const close=()=>{ul.hidden=true;inp.setAttribute('aria-expanded','false');inp.removeAttribute('aria-activedescendant');at=-1};
   const mark=()=>{[...ul.children].forEach((e,i)=>e.setAttribute('aria-selected',i===at));const e=ul.children[at];
     if(e&&items.length){inp.setAttribute('aria-activedescendant',e.id);if(e.offsetTop<ul.scrollTop)ul.scrollTop=e.offsetTop;else if(e.offsetTop+e.offsetHeight>ul.scrollTop+ul.clientHeight)ul.scrollTop=e.offsetTop+e.offsetHeight-ul.clientHeight}};
-  const open=q=>{items=search(q);at=items.length&&q?0:-1;
-    ul.innerHTML=items.length?items.map((n,i)=>`<li role="option" id="${id}-o${i}" data-n="${n}"><span class="n">${nm(n)}<small>${second(n,ST[n].ar)}</small></span>${[...ST[n].ls].sort().map(badge).join('')}</li>`).join(''):`<li class="none">${pick2(`No station matches “${esc(q)}”. Try another spelling, or Arabic.`,`لا توجد محطة باسم «${esc(q)}». جرّب كتابة أخرى أو بالإنجليزية.`)}</li>`;
+  const row=(n,i)=>n===HERE?`<li role="option" class="here" id="${id}-o${i}" data-n="${n}"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg><span class="n">${pick2('Use current location','استخدم موقعي الحالي')}<small>${second('Use current location','استخدم موقعي الحالي')}</small></span></li>`:`<li role="option" id="${id}-o${i}" data-n="${n}"><span class="n">${nm(n)}<small>${second(n,ST[n].ar)}</small></span>${[...ST[n].ls].sort().map(badge).join('')}</li>`;
+  const open=q=>{const found=search(q),first=id==='from'&&canLocate?1:0;items=first?[HERE,...found]:found;at=found.length&&q?first:-1; // Enter still picks the best match
+    ul.innerHTML=items.map(row).join('')+(found.length?'':`<li class="none">${pick2(`No station matches “${esc(q)}”. Try another spelling, or Arabic.`,`لا توجد محطة باسم «${esc(q)}». جرّب كتابة أخرى أو بالإنجليزية.`)}</li>`);
     ul.hidden=false;ul.scrollTop=0;inp.setAttribute('aria-expanded','true');mark()};
-  const pick=n=>{state[id]=n;state.alt=0;state.legs=[];inp.value=nm(n);close();draw()};
+  const pick=n=>{if(n===HERE){close();return locate(pick)}if(id==='from'){asked++;tell(null)}state[id]=n;state.alt=0;state.legs=[];inp.value=nm(n);close();draw()};
   inp.addEventListener('focus',()=>{inp.select();open('')});
   inp.addEventListener('click',()=>{if(ul.hidden)open('');setTimeout(()=>{if(inp.value===nm(state[id]))inp.select()})}); // after the browser drops the selection
   inp.addEventListener('input',()=>open(inp.value));
@@ -278,10 +302,10 @@ const combo=id=>{
   ul.addEventListener('mousedown',e=>e.preventDefault());
   ul.addEventListener('click',e=>{const o=e.target.closest('[data-n]');if(o){pick(o.dataset.n);inp.blur()}});
 };
-const sync=()=>{words();$('from').value=nm(state.from);$('to').value=nm(state.to);$('w'+state.who).checked=true;$('trips').value=state.trips;$('reg').open=state.open;draw()};
+const sync=()=>{words();$('from').value=nm(state.from);$('to').value=nm(state.to);$('w'+state.who).checked=true;$('trips').value=state.trips;$('reg').open=state.open;tell(where);draw()};
 combo('from');combo('to');
 addEventListener('sitelang',()=>{state.lang=SITE.lang;sync()});
-$('swap').onclick=()=>{state={...state,from:state.to,to:state.from,alt:0,legs:[]};sync()};
+$('swap').onclick=()=>{asked++;tell(null);state={...state,from:state.to,to:state.from,alt:0,legs:[]};sync()};
 $('who').addEventListener('change',e=>{state.who=+e.target.value;draw()});
 $('out').addEventListener('click',e=>{const b=e.target.closest('[data-leg]');if(!b)return;
   const i=+b.dataset.leg,on=!state.legs.includes(i);state.legs=on?[...state.legs,i]:state.legs.filter(x=>x!==i);
@@ -293,7 +317,7 @@ $('trips').addEventListener('focus',e=>e.target.select());
 window.claude?.hot?.snapshot?.(()=>state);
 const start=d=>{if(d&&ST[d.from]&&ST[d.to])state={...state,...d};sync()};
 if(window.claude?.hot?.ready)window.claude.hot.ready(start);else start(window.claude?.hot?.data);
-window.metro={routes,search,legStops,SV,ST,fare,ticket,minutes,toward,saving,passFor};
+window.metro={nearest,routes,search,legStops,SV,ST,fare,ticket,minutes,toward,saving,passFor};
 }
 </script>
 </body>

@@ -41,6 +41,8 @@ const mistakes = {
   'a missing ticket price': [m => { delete m.tickets[1].senior; }, /price is missing/i],
   'a missing pass price': [m => { delete m.passes.prices[0].military; }, /price is missing/i],
   'a missing travel time': [m => { delete m.times.perStop.M3; }, /travel time is missing/],
+  'a missing real position': [m => { delete m.stations[0].geo; }, /no real position/],
+  'two real positions swapped': [m => { const [a, b] = [m.stations[2], m.stations[30]]; [a.geo, b.geo] = [b.geo, a.geo]; }, /too far apart/],
   'tickets out of order': [m => { m.tickets.reverse(); }, /Tickets are not in order/]
 };
 for (const [name, [change, says]] of Object.entries(mistakes)) test(`the checker catches ${name}`, () => {

@@ -161,6 +161,38 @@ test('choosing stations, swapping and unfolding stops work on a phone', async ()
   assert.match(r.same, /already there/);
 });
 
+// Opens the start box, types, and picks "Use current location". `give` is what the browser answers.
+const useLocation = give => site.visit(PAGE, { width: 390, storage: saved({ from: 'Giza', to: 'Maadi' }), args: give }, async ({ win, doc, args }) => {
+  const calls = []; Object.defineProperty(win.navigator, 'geolocation', { value: { getCurrentPosition: (ok, no) => calls.push([ok, no]) } });
+  const $ = i => doc.getElementById(i), type = t => { $('from').focus(); $('from').value = t; $('from').dispatchEvent(new win.Event('input')); }, first = () => $('from-l').children[0].textContent;
+  const out = { opened: calls.length }; type('dok'); out.first = first(); out.typed = calls.length;
+  $('to').focus(); $('to').value = 'd'; $('to').dispatchEvent(new win.Event('input')); out.end = $('to-l').textContent.includes('current location');
+  type('zzzz'); out.none = first(); type('dok'); $('from-l').children[0].click(); out.asked = calls.length; out.waiting = $('where').textContent;
+  if (args.change) { type('opera'); $('from').dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Enter', cancelable: true })); }
+  if (args.error) calls[0][1]({ code: args.error }); else calls[0][0]({ coords: { latitude: args.at[0], longitude: args.at[1], accuracy: args.accuracy || 20 } });
+  return { ...out, from: $('from').value, says: $('where').textContent };
+});
+
+test('current location is the first start option, and is asked for only when picked', async () => {
+  const r = await useLocation({ at: [30.0375, 31.2115] });
+  assert.equal(r.opened + r.typed, 0, 'asked before the option was picked');
+  assert.match(r.first, /^Use current location/); assert.match(r.none, /^Use current location/); assert.equal(r.end, false);
+  assert.equal(r.asked, 1); assert.match(r.waiting, /Finding/);
+  assert.equal(r.from, 'Dokki'); assert.match(r.says, /^Dokki is the nearest station, about \d+ m away/);
+});
+
+test('current location copes with refusal, no signal, distance and a change of mind', async () => {
+  const keeps = async (give, says) => { const r = await useLocation(give); assert.equal(r.from, 'Giza'); assert.match(r.says, says); };
+  await keeps({ error: 1 }, /blocked/); await keeps({ error: 3 }, /could not be found/); await keeps({ at: [31.2, 29.92] }, /too far.* km away/);
+  assert.match((await useLocation({ at: [30.0375, 31.2115], accuracy: 3000 })).says, /only approximate/);
+  const late = await useLocation({ at: [29.85, 31.33], change: true }); assert.deepEqual([late.from, late.says], ['Opera', '']);
+});
+
+test('each station is the nearest one to itself', async () => {
+  const wrong = await site.visit(PAGE, { args: METRO.stations.map(s => [s.en, s.geo]) }, ({ win: { metro: m }, args }) => args.filter(([n, g]) => m.nearest(g).n !== n).map(a => a[0]));
+  assert.deepEqual(wrong, []);
+});
+
 test('the language button switches the page, and the choice is remembered', async () => {
   const r = await site.visit(PAGE, { width: 390, storage: saved({}) }, async page => {
     const look = () => { const d = page.doc, h = d.documentElement; return [h.lang, h.dir, d.getElementById('from').value, h.scrollWidth <= page.win.innerWidth]; };

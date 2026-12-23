@@ -59,12 +59,14 @@ The "Regular trip?" section compares single tickets with a monthly pass for the 
 - Tickets are priced by the number of stations on the shortest route, counting the one you start from. This matches the operator's own planner, checked on 23 December 2026.
 - Travel times are estimates: 2.3 minutes a stop on Line 1, 2 on Lines 2 and 3, and 5 for each change. No official end-to-end time was found for Line 3.
 - Zones 1 to 9, and zone 10 from Haroun to El Shams Club, match the operator's website. The rest of zone 10 and all of zone 11 come from a transport news site.
+- The real positions of the stations (`geo` in `data/metro.js`) are © OpenStreetMap contributors. The planner uses them only to find the nearest station.
 - Line 4 is not included.
 
 ## License
 
 - **Code:** [MIT](LICENSE)
 - **Map images:** [CC BY 4.0](LICENSE-MAPS.md), so please credit the project when you use them
+- **Station positions (`geo` in `data/metro.js`):** © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), Open Database License (ODbL)
 - **Fonts in `map-maker/fonts.js`:** SIL Open Font License 1.1, see the `OFL-` files in `map-maker/`
 
 This project is not connected to the Cairo Metro or its operators.

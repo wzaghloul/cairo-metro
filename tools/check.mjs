@@ -33,6 +33,12 @@ if (!rising(M.passes.prices, 'zones')) say('Passes are not in order');
 for (const r of ['public', 'senior', 'military', 'disability'])
   for (const p of [...M.tickets, ...M.passes.prices]) if (!(p[r] > 0)) say(`A price is missing for ${r}`);
 for (const [k, v] of [...['M1', 'M2', 'M3'].map(l => [l, M.times?.perStop?.[l]]), ['a change', M.times?.change]]) if (!(v > 0)) say(`The travel time is missing for ${k}`);
+// Real positions: in Greater Cairo, and never far from the next station on the line.
+const geo = Object.fromEntries(M.stations.map(s => [s.en, s.geo])), km = ([a, b], [c, d]) => Math.hypot((a - c) * 111.2, (b - d) * 96.2);
+for (const s of M.stations) if (!(s.geo?.length === 2 && s.geo[0] > 29.7 && s.geo[0] < 30.4 && s.geo[1] > 31 && s.geo[1] < 31.7)) say(`${s.en} has no real position in Greater Cairo`);
+for (const l of [M1, M2, [...M3.trunk, ...M3.north], [M3.trunk.at(-1), ...M3.south]]) l.forEach((n, i) => {
+  if (i && geo[n]?.length === 2 && geo[l[i - 1]]?.length === 2 && km(geo[n], geo[l[i - 1]]) > 3) say(`${l[i - 1]} and ${n} are too far apart. Check their real positions`);
+});
 
 console.log(bad.length ? bad.join('\n') : `All good: ${names.length} stations, ${M.landmarks.length} landmarks.`);
 process.exitCode = bad.length ? 1 : 0;

@@ -30,11 +30,6 @@ Every page should have the English/العربية button and the date its facts 
 
 ## Planner
 
-- **Use current location:** a button next to the start station that picks the nearest one
-  - Ask for location permission only when someone taps the button, never when the page opens
-  - Work out the nearest station on the phone, and do not send or save the location
-  - If permission is refused, say so and let the rider type a station as usual
-  - Needs the real coordinates of all 84 stations. OpenStreetMap has them and allows reuse with credit
 - **Last train warning:** tell late riders when the last train leaves
 - **Longer passes:** compare 3-month and yearly passes too
 - **More riders:** students, families of martyrs, and free travel from age 70
