@@ -12,6 +12,7 @@ A bilingual (Arabic and English) schematic map of Cairo Metro Lines 1 to 3, and 
 - `map-maker/draw.js`: draws the map, for both the map page and the map maker
 - `map-maker/fonts.js`: Fira Sans Condensed and Cairo, embedded so that saved maps keep their lettering
 - `tools/`: scripts for checking the data and rebuilding the PDF and PNG
+- `tests/`: automatic tests for the data, the planner and the maps
 
 Open any `index.html` in a browser. Nothing needs installing, and it works offline. The planner uses system fonts offline.
 
@@ -20,8 +21,15 @@ Open any `index.html` in a browser. Nothing needs installing, and it works offli
 1. Edit `data/metro.js`
 2. Run `node tools/check.mjs` to catch mistakes
 3. Run `node tools/export-map.mjs` to rebuild the PDF and PNG (needs Node.js, and Chrome or Edge)
+4. Run `node --test` to check that everything still works
 
 The web pages pick up the change by themselves.
+
+## Tests
+
+Run `node --test` in the project folder. It opens the real pages in the installed Chrome or Edge, without showing a window, and takes about 20 seconds. It needs Node.js 20 or newer. If the browser is not found, set `BROWSER_PATH` to its program file.
+
+Expected prices are read from `data/metro.js`, so a new fare does not break the tests.
 
 ## How the planner chooses a route
 

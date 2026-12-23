@@ -13,6 +13,8 @@ Unofficial, bilingual (Arabic and English) map and route planner for Cairo Metro
 - `map-maker/fonts.js`: embedded fonts, needed for saved SVG and PNG files
 - `tools/check.mjs`: finds mistakes in the data
 - `tools/export-map.mjs`: rebuilds the PDF and PNG with the installed Chrome or Edge
+- `tools/browser.mjs`: finds the installed browser, for the export and the tests
+- `tests/*.test.mjs`: tests for the data, planner and maps. `tests/browser.mjs` opens the pages for them
 - `private/`: git-ignored drafts
 
 ## Changing data
@@ -57,10 +59,17 @@ Unofficial, bilingual (Arabic and English) map and route planner for Cairo Metro
 - Line 4 is left out until it opens
 - Keep the "unofficial" notice and the date prices were last checked
 
+## Tests
+
+- Run `node --test` after every change. It uses Node's own test runner and the installed Chrome or Edge, with no packages.
+- When fixing a bug, first add a test that fails because of it
+- Read expected prices and stations from `METRO`. Never type a price into a test.
+- A failing test means the site changed. Fix the site, or change the test only if the new behaviour is wanted.
+- The tests do not compare the PDF and PNG with the data, so export them again after a map change
+
 ## Before committing
 
-- Run `node tools/check.mjs`
+- Run `node --test`. It includes `tools/check.mjs`.
 - After any change to the map, run `node tools/export-map.mjs` and look at the PNG
-- After changing planner logic, test every pair of stations: routes must be connected, with the fewest changes and then the fewest stops
 - Never commit tokens, `.env`, `.dev.vars` or anything in `private/`
 - Code is MIT, map images are CC BY 4.0, fonts are OFL. Keep their license files.

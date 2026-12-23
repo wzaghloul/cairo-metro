@@ -1,0 +1,116 @@
+// The standard map and the map maker, which share one drawing script.
+import { after, before, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { openSite } from './browser.mjs';
+
+const METRO = createRequire(import.meta.url)('../data/metro.js');
+const MAKER = 'map-maker/index.html', MAP = 'map/index.html';
+const NEAR = 45; // the furthest a name may be from its dot, in map units
+let site;
+before(async () => { site = await openSite(); });
+after(() => site?.close());
+
+const plain = t => t.replace(/[\u2067\u2069]/g, '');
+const texts = ({ doc }) => [...doc.querySelectorAll('svg[role=img] text')].map(t => t.textContent);
+
+test('the standard map shows every station, landmark, zone and price', async () => {
+  const shown = (await site.visit(MAP, {}, texts)).map(plain), all = shown.join('\n');
+  for (const s of METRO.stations) {
+    assert.equal(shown.filter(t => t === s.en).length, 1, `${s.en} should appear once`);
+    assert.ok(shown.includes(s.mapAr || s.ar), `${s.en} has no Arabic label`);
+  }
+  for (const l of METRO.landmarks) for (const t of [...l.en.split('\n'), ...l.ar.split('\n')]) assert.ok(shown.includes(t), `Missing landmark text: ${t}`);
+  for (const z of Object.keys(METRO.zoneNumbers)) assert.ok(shown.includes(z), `Missing zone ${z}`);
+  for (const p of [...METRO.tickets, ...METRO.passes.prices]) assert.ok(shown.includes(`EGP ${p.public}`), `Missing price ${p.public}`);
+  assert.ok(all.includes(METRO.checked.en), 'Missing the date prices were checked');
+  assert.doesNotMatch(all, /undefined|NaN|null|\[object/);
+});
+
+test('the map page and the map maker draw the same standard map', async () => {
+  const draw = ({ doc }) => doc.querySelector('svg[role=img]').innerHTML;
+  assert.ok(await site.visit(MAP, {}, draw) === await site.visit(MAKER, {}, draw), 'the two maps differ');
+});
+
+test('labels do not run into each other', async () => {
+  for (const preset of ['std', 'all']) {
+    const hits = await site.visit(MAKER, { args: preset }, async ({ doc, args }) => {
+      await doc.fonts.ready; doc.querySelector(`[data-preset=${args}]`).click();
+      // The Nile names run sideways, so they are left out.
+      const boxes = [...doc.querySelectorAll('svg[role=img] text')].filter(t => !t.closest('[transform*=rotate]')).map(t => {
+        const b = t.getBBox(), f = +t.getAttribute('font-size');
+        // Only the part of the line that letters fill, not the empty space above and below.
+        return { t: t.textContent, x: b.x, r: b.x + b.width, y: +t.getAttribute('y') - f * .62, b: +t.getAttribute('y') };
+      });
+      const hits = [];
+      boxes.forEach((p, i) => { for (const q of boxes.slice(i + 1)) if (p.x < q.r - 1 && q.x < p.r - 1 && p.y < q.b - 1 && q.y < p.b - 1) hits.push(`${p.t} and ${q.t}`); });
+      return hits;
+    });
+    assert.deepEqual(hits, [], preset);
+  }
+});
+
+test('every station name sits next to its own dot', async () => {
+  const gaps = await site.visit(MAP, { args: METRO.stations }, async ({ doc, args }) => {
+    await doc.fonts.ready;
+    const all = [...doc.querySelectorAll('svg[role=img] text')];
+    return args.map(s => {
+      const t = all.find(e => e.textContent === s.en), b = t.getBBox(), [x, y] = s.at;
+      return [s.en, Math.round(Math.hypot(Math.max(b.x - x, 0, x - b.x - b.width), Math.max(b.y - y, 0, y - b.y - b.height)))];
+    });
+  });
+  assert.deepEqual(gaps.filter(g => g[1] > NEAR), []);
+});
+
+test('each switch changes the map, and switching back restores it', async () => {
+  const bad = await site.visit(MAKER, {}, ({ doc }) => {
+    const draw = () => doc.querySelector('svg[role=img]').innerHTML, bad = [], all = [...doc.querySelectorAll('[role=switch]')];
+    if (all.length < 5) bad.push('switches are missing');
+    for (const s of all) { const was = draw(); s.click(); if (draw() === was) bad.push(`${s.id} does nothing`); s.click(); if (draw() !== was) bad.push(`${s.id} does not switch back`); }
+    return bad;
+  });
+  assert.deepEqual(bad, []);
+});
+
+test('each language setting shows only that language', async () => {
+  const [en, ar] = await site.visit(MAKER, {}, ({ doc }) => ['en', 'ar'].map(l => {
+    doc.getElementById('n-' + l).click();
+    return [...doc.querySelectorAll('svg[role=img] text')].map(t => t.textContent);
+  }));
+  for (const s of METRO.stations) {
+    assert.ok(en.includes(s.en), s.en);
+    assert.ok(ar.map(plain).includes(s.mapAr || s.ar), s.ar);
+    assert.ok(!ar.includes(s.en), `${s.en} is still on the Arabic map`);
+  }
+  assert.deepEqual(en.filter(t => /[\u0600-\u06ff]/.test(t)), []);
+});
+
+test('the map maker remembers its settings and survives damaged ones', async () => {
+  const kept = await site.visit(MAKER, { width: 390 }, async page => {
+    page.doc.querySelector('[data-preset=min]').click(); page.doc.getElementById('n-ar').click();
+    const was = JSON.stringify(page.win.mapMaker.state);
+    await page.reload();
+    return [was === JSON.stringify(page.win.mapMaker.state), page.win.mapMaker.state.lang, page.doc.documentElement.scrollWidth <= page.win.innerWidth];
+  });
+  assert.deepEqual(kept, [true, 'ar', true]);
+  for (const s of ['{broken', 'null', '{"lang":"fr"}'])
+    assert.ok((await site.visit(MAKER, { storage: { 'cairo-metro-map': s } }, texts)).includes('Sadat'), s);
+});
+
+test('saved files are complete: a valid SVG with its fonts, and a full-size PNG', async () => {
+  const r = await site.visit(MAKER, {}, async ({ win, doc }) => {
+    let blob; win.URL.createObjectURL = b => { blob = b; return 'about:blank#saved'; };
+    win.HTMLAnchorElement.prototype.click = () => {};
+    doc.getElementById('svg').click();
+    const svg = await blob.text(), xml = new win.DOMParser().parseFromString(svg, 'image/svg+xml');
+    const png = await win.createImageBitmap(await win.mapMaker.toPng());
+    const c = doc.createElement('canvas'); c.width = 100; c.height = 141; const x = c.getContext('2d'); x.drawImage(png, 0, 0, 100, 141);
+    return { broken: !!xml.querySelector('parsererror'), fonts: (svg.match(/@font-face/g) || []).length, outside: /(?:href|src)="https?:|url\(["']?https?:/.test(svg),
+      size: [png.width, png.height], header: [...x.getImageData(50, 1, 1, 1).data] };
+  });
+  assert.equal(r.broken, false);
+  assert.ok(r.fonts > 0, 'the fonts are missing');
+  assert.equal(r.outside, false, 'the file depends on the internet');
+  assert.deepEqual(r.size, [3392, 4800]);
+  assert.ok(r.header[2] > r.header[0] + 30, `the header is not navy: ${r.header}`);
+});

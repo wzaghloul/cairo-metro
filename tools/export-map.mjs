@@ -5,17 +5,10 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { findBrowser, NO_BROWSER } from './browser.mjs';
 
-const root = fileURLToPath(new URL('..', import.meta.url)), env = process.env;
-const places = [
-  env.BROWSER_PATH,
-  ...[env.PROGRAMFILES, env['PROGRAMFILES(X86)'], env.LOCALAPPDATA].filter(Boolean)
-    .flatMap(p => [join(p, 'Google/Chrome/Application/chrome.exe'), join(p, 'Microsoft/Edge/Application/msedge.exe')]),
-  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-  '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser'
-];
-const browser = places.find(p => p && existsSync(p));
-if (!browser) { console.error('No Chrome or Edge found. Set BROWSER_PATH to its program file.'); process.exit(1); }
+const root = fileURLToPath(new URL('..', import.meta.url)), browser = findBrowser();
+if (!browser) { console.error(NO_BROWSER); process.exit(1); }
 
 const page = pathToFileURL(join(root, 'map/index.html')).href;
 const profile = mkdtempSync(join(tmpdir(), 'metro-map-'));
