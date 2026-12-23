@@ -1,5 +1,7 @@
 # Cairo Metro
 
+**English** · [العربية](README.ar.md)
+
 A bilingual (Arabic and English) schematic map of Cairo Metro Lines 1 to 3, and a route planner. Unofficial.
 
 ## Files

@@ -38,6 +38,7 @@ Unofficial, bilingual (Arabic and English) map and route planner for Cairo Metro
 
 ## Languages
 
+- `README.md` and `README.ar.md` say the same thing. Change both together.
 - Every page needs the AR/EN button. The chosen language leads and the other follows.
 - Arabic pages are right to left: use logical CSS properties (`inset-inline-start`, `padding-inline-start`), not left and right
 - Arabic counting has its own forms for 1, 2, 3 to 10, and 11 and up: use `arN` and `arS` in the planner
