@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cairo Metro route planner</title>
+<meta name="claude:search" content="A Cairo Metro journey planner. Type a start and end station in English or Arabic, pick from suggestions, and see the route with the fewest changes, every stop, where to change, the ticket price, and whether a monthly pass is worth it. Navy and red U-Bahn style page with a drawn line diagram. Also called a metro route finder or fare calculator.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800&family=Fira+Sans+Condensed:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#15171a);--ink:light-dark(#161616,#f3f3f1);--soft:light-dark(#555b61,#b3b9bf);--line:light-dark(#d9dce0,#3a3f45);--field:light-dark(#ffffff,#22262b);--pick:light-dark(#dbe7f7,#2b4470);--m1:#0067b3;--m2:#d8232a;--m3:#00843d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*,*::before,*::after{box-sizing:border-box}*{min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.4 'Fira Sans Condensed',Cairo,system-ui,sans-serif;overflow-x:clip}
+[lang=ar]{font-family:Cairo,'Fira Sans Condensed',sans-serif}
+.in{max-width:760px;margin:0 auto;padding-inline:16px}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #0067b3;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:#12284c;color:#fff;padding:20px 0 24px;border-bottom:8px solid #d8232a}header :focus-visible{outline-color:#8ec5ff}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+h1{margin:0;font-size:34px;line-height:1.05;font-weight:700}
+.top [lang=ar]{font-size:28px;font-weight:800;line-height:1.1}
+.form{display:grid;grid-template-columns:minmax(0,1fr) 52px;gap:10px;align-items:center}
+.box{position:relative;grid-column:1}
+.box label{position:absolute;left:14px;top:8px;font-size:14px;font-weight:600;color:var(--soft);pointer-events:none}
+.box input{width:100%;height:62px;padding:22px 14px 4px;border:2px solid light-dark(#fff,#7f93b5);border-radius:8px;background:var(--field);color:var(--ink);font-size:20px;font-weight:600}
+#swap{grid-column:2;grid-row:1/3;height:62px;border:0;border-radius:8px;background:#fff;color:#12284c;cursor:pointer;display:grid;place-items:center}
+[role=listbox]{position:absolute;z-index:5;left:0;right:0;top:66px;margin:0;padding:4px;list-style:none;background:var(--field);color:var(--ink);border:2px solid #161616;border-radius:8px;max-height:316px;overflow-y:auto;box-shadow:0 10px 24px #0004}
+[role=listbox][hidden]{display:none}
+[role=option]{display:flex;align-items:center;gap:10px;min-height:48px;padding:5px 10px;border-radius:5px;cursor:pointer;line-height:1.2}
+[role=option][aria-selected=true]{background:var(--pick)}
+[role=option] .n{flex:1}
+[role=option] small{display:block;font-size:14px;color:var(--soft)}
+.none{padding:12px 10px;color:var(--soft)}
+.b{flex:none;display:inline-block;min-width:36px;padding:2px 6px;border-radius:5px;color:#fff;font-weight:700;font-size:16px;line-height:1.35;text-align:center}
+</style>
+<header><div class="in">
+  <div class="top"><h1>Cairo Metro route planner</h1><span lang="ar" dir="rtl">مخطط رحلات المترو</span></div>
+  <div class="form">
+    <div class="box"><label for="from">From · من</label><input id="from" role="combobox" aria-expanded="false" aria-controls="from-l" aria-autocomplete="list" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Station or area" dir="auto"><ul id="from-l" role="listbox" aria-label="Start stations" hidden></ul></div>
+    <div class="box"><label for="to">To · إلى</label><input id="to" role="combobox" aria-expanded="false" aria-controls="to-l" aria-autocomplete="list" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Station or area" dir="auto"><ul id="to-l" role="listbox" aria-label="End stations" hidden></ul></div>
+    <button id="swap" type="button" aria-label="Swap start and end"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 20V4M3 8l4-4 4 4M17 4v16M13 16l4 4 4-4"/></svg></button>
+  </div>
+</div></header>
+
+<style>
+main{padding-block:22px 40px}
+.sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;border-bottom:4px solid var(--ink);padding-bottom:14px}
+.sum b{display:block;font-size:40px;line-height:1.05;font-weight:700}
+.sum span span{display:inline}.sum>div>span{color:var(--soft);font-size:16px;line-height:1.25;display:block}
+fieldset{border:0;margin:16px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+legend{padding:0 0 6px;font-size:16px;color:var(--soft)}
+fieldset label{position:relative;display:flex;align-items:center;min-height:44px;padding:4px 14px;border:2px solid var(--line);border-radius:8px;cursor:pointer;font-size:17px;font-weight:500}
+fieldset input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+fieldset label:has(:checked){border-color:var(--ink);background:var(--ink);color:var(--bg)}
+fieldset label:has(:focus-visible){outline:3px solid #0067b3;outline-offset:2px}
+.note{margin:12px 0 0;font-size:16px;color:var(--soft)}
+.ride{margin:26px 0 0}
+.dir{display:flex;gap:12px;align-items:center;margin:0 0 10px;font-size:19px;font-weight:600;line-height:1.25}
+.dir small{display:block;font-size:15px;font-weight:400;color:var(--soft)}
+.dir .b{font-size:22px;min-width:50px;padding:4px 8px}
+.ride ol{list-style:none;margin:0;padding:0 0 0 17px}
+.ride li{position:relative;padding:5px 0 5px 34px;min-height:38px;line-height:1.3;display:flex;justify-content:space-between;gap:12px}
+.ride li::before{content:'';position:absolute;left:0;top:0;bottom:0;width:16px;background:var(--c)}
+.ride li:first-child::before{top:17px}.ride li:last-child::before{bottom:auto;height:17px}
+.ride li::after{content:'';position:absolute;left:4px;top:13px;width:8px;height:8px;background:#fff;border-radius:2px}
+.ride li:first-child,.ride li:last-child{font-weight:700;font-size:21px}
+.ride li:first-child::after,.ride li:last-child::after{left:-5px;top:5px;width:26px;height:26px;border:5px solid #161616;border-radius:50%}
+.ride li [lang=ar]{text-align:right}
+.ride li[hidden]{display:none}
+.ride .more{padding-block:2px}.ride .more::after{display:none}
+.more button{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:44px;padding:6px 0;border:0;background:none;font-size:17px;color:var(--soft);cursor:pointer;text-align:start}
+.more svg{flex:none}.more [aria-expanded=true] svg{transform:rotate(180deg)}
+.chg{margin:20px 0 0;padding:12px 16px;background:light-dark(#12284c,#24457c);color:#fff;border-radius:8px;font-weight:600;font-size:19px;line-height:1.3}
+.alt{margin:28px 0 0;padding-top:14px;border-top:2px solid var(--line)}
+.alt button{min-height:44px;margin-top:8px;padding:8px 16px;border:2px solid var(--ink);border-radius:8px;background:none;font-weight:600;cursor:pointer}
+.msg{font-size:21px;font-weight:600;margin:10px 0}
+details{margin:28px 0 0;border:2px solid var(--line);border-radius:8px;padding:0 16px}
+details[open]{padding-bottom:16px}
+summary{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:64px;padding:10px 0;cursor:pointer;list-style:none;font-size:21px;font-weight:700;line-height:1.25}
+summary::-webkit-details-marker{display:none}
+summary small,.ask small{display:block;font-size:16px;font-weight:400;color:var(--soft)}
+summary svg{flex:none}details[open] summary svg{transform:rotate(180deg)}
+.ask{display:grid;grid-template-columns:minmax(0,1fr) 92px;gap:12px;align-items:center;font-weight:600;line-height:1.3;padding-top:4px}
+.ask input{height:54px;width:100%;border:2px solid var(--ink);border-radius:8px;background:var(--field);color:var(--ink);font-size:24px;font-weight:700;text-align:center}
+.say{margin:18px 0 10px;font-size:23px;font-weight:700;line-height:1.2}
+.cost{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;font-size:17px}
+.cost i{display:block;height:30px;border-radius:4px;background:var(--line)}.cost .best{background:light-dark(#12284c,#8ec5ff)}
+.cost b{text-align:right}
+.cost>i,.cost .stack{grid-column:1/-1;margin-bottom:8px}.cost .stack{display:flex;gap:2px;height:30px}.cost .stack i{height:100%;min-width:4px}
+.cost .stack i:first-child{border-radius:4px 0 0 4px}.cost .stack i:last-child{border-radius:0 4px 4px 0}
+.cost .ex{background:light-dark(#8a939d,#737c86)}.cost .best+.ex,.cost .ex.on{background:light-dark(#7d9cd0,#4a76b8)}
+.key{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 16px;font-size:16px;color:var(--soft)}
+.key span{display:flex;align-items:center;gap:6px}.key i{width:14px;height:14px;border-radius:3px}
+footer{border-top:2px solid var(--line);padding-block:16px 36px;font-size:15px;color:var(--soft)}
+@media(max-width:420px){.sum b{font-size:32px}h1{font-size:30px}}
+</style>
+<main class="in">
+  <div id="sum" aria-live="polite"></div>
+  <fieldset id="who"><legend>Who is travelling?</legend>
+    <label><input type="radio" name="who" id="w0" value="0" checked>Public</label>
+    <label><input type="radio" name="who" id="w1" value="1">Over 60</label>
+    <label><input type="radio" name="who" id="w3" value="3">Military or police</label>
+    <label><input type="radio" name="who" id="w2" value="2">Disability</label>
+  </fieldset>
+  <div id="out"></div>
+  <details id="reg">
+    <summary><span>Regular trip?<small>See if a pass is worth buying<br><span lang="ar" dir="rtl">هل الاشتراك أوفر؟</span></small></span><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9l7 7 7-7"/></svg></summary>
+    <div class="ask"><label for="trips">One-way trips per month<small>40 is there and back on 20 days</small></label><input id="trips" type="text" inputmode="numeric" maxlength="3" autocomplete="off" value="40" aria-describedby="verdict"></div>
+    <div id="verdict" aria-live="polite" aria-atomic="true"></div>
+    <p class="note" id="zinfo"></p>
+  </details>
+</main>
+<footer><div class="in">Unofficial. Lines 1 to 3, with ticket and pass prices as of December 2026. Fares are worked out from the number of stops on the route shown.</div></footer>
+
+<script>
+{
+// English | Arabic | zone | extra search words
+const L1=`Helwan|حلوان|9|
+Ain Helwan|عين حلوان|9|
+Helwan University|جامعة حلوان|9|
+Wadi Hof|وادي حوف|9|
+Hadayek Helwan|حدائق حلوان|9|helwan gardens
+El Maasara|المعصرة|9|
+Tora El Asmant|طرة الأسمنت|7|tora cement
+Kozzika|كوتسيكا|7|kotsika cozzika
+Tora El Balad|طرة البلد|7|
+Sakanat El Maadi|ثكنات المعادي|7|maadi barracks thakanat
+Maadi|المعادي|7|
+Hadayek El Maadi|حدائق المعادي|7|maadi gardens
+Dar El Salam|دار السلام|2|
+El Zahraa|الزهراء|2|
+Mar Girgis|مار جرجس|2|st george coptic cairo hanging church old cairo مصر القديمة
+El Malek El Saleh|الملك الصالح|2|
+El Sayeda Zeinab|السيدة زينب|2|
+Saad Zaghloul|سعد زغلول|1|
+Sadat|السادات|1|tahrir square egyptian museum التحرير المتحف المصري
+Nasser|جمال عبد الناصر|1|gamal abdel nasser downtown isaaf ناصر الإسعاف
+Orabi|عرابي|1|ahmed orabi
+Al Shohadaa|الشهداء|1|ramses square station mubarak martyrs رمسيس محطة مصر
+Ghamra|غمرة|5|
+El Demerdash|الدمرداش|5|ain shams university
+Manshiet El Sadr|منشية الصدر|5|
+Kobri El Qobba|كوبري القبة|5|kubri
+Hammamat El Qobba|حمامات القبة|5|
+Saray El Qobba|سراي القبة|5|
+Hadayek El Zaitoun|حدائق الزيتون|8|
+Helmeyet El Zaitoun|حلمية الزيتون|8|
+El Matareya|المطرية|8|obelisk المسلة
+Ain Shams|عين شمس|8|
+Ezbet El Nakhl|عزبة النخل|8|
+El Marg|المرج|8|
+New El Marg|المرج الجديدة|8|el marg el gedida`;
+const L2=`El Mounib|المنيب|3|moneeb
+Sakiat Mekky|ساقية مكي|3|
+Omm El Masryeen|أم المصريين|3|giza suburbs ضواحي الجيزة
+Giza|الجيزة|3|pyramids haram grand egyptian museum gem الهرم الأهرامات المتحف الكبير
+Faisal|فيصل|3|
+Cairo University|جامعة القاهرة|3|
+El Bohouth|البحوث|3|behoos
+Dokki|الدقي|3|
+Opera|الأوبرا|1|gezira zamalek cairo tower الجزيرة برج القاهرة
+Sadat
+Mohamed Naguib|محمد نجيب|1|abdeen عابدين
+Attaba|العتبة|1|khan el khalili azhar الأزهر خان الخليلي
+Al Shohadaa
+Masarra|مسرة|6|
+Rod El Farag|روض الفرج|6|
+St. Teresa|سانت تريزا|6|saint
+Khalafawy|الخلفاوي|6|
+Mezallat|المظلات|6|
+Kolleyet El Zeraa|كلية الزراعة|6|faculty of agriculture
+Shubra El Kheima|شبرا الخيمة|6|shobra`;
+const L3=`Adly Mansour|عدلي منصور|10|lrt salam السلام
+El Haykestep|الهايكستب|10|
+Omar Ibn El Khattab|عمر بن الخطاب|10|
+Qobaa|قباء|10|
+Hesham Barakat|هشام بركات|10|
+El Nozha|النزهة|10|
+El Shams Club|نادي الشمس|10|sun club
+Alf Maskan|ألف مسكن|10|
+Heliopolis|هليوبوليس|10|masr el gedida مصر الجديدة
+Haroun|هارون|10|
+Al Ahram|الأهرام|4|korba baron palace الكوربة
+Koleyet El Banat|كلية البنات|4|girls college
+Stadium|الاستاد|4|cairo stadium monorail استاد القاهرة مونوريل
+Fair Zone|أرض المعارض|4|exhibition
+Abbassia|العباسية|4|
+Abdou Pasha|عبده باشا|4|
+El Geish|الجيش|4|
+Bab El Shaaria|باب الشعرية|4|
+Attaba
+Nasser
+Maspero|ماسبيرو|11|
+Safaa Hegazy|صفاء حجازي|11|zamalek الزمالك
+Kit Kat|الكيت كات|11|`;
+const NB=`Sudan|السودان|11|
+Imbaba|إمبابة|11|embaba
+El Bohy|البوهي|11|
+El Qawmia|القومية|11|
+Ring Road|الطريق الدائري|11|
+Rod El Farag Corridor|محور روض الفرج|11|`;
+const SB=`El Tawfikia|التوفيقية|11|agouza العجوزة
+Wadi El Nile|وادي النيل|11|mohandeseen mohandessin المهندسين
+Gamaet El Dowal|جامعة الدول العربية|11|arab league mohandeseen mohandessin المهندسين
+Boulak El Dakrour|بولاق الدكرور|11|
+Cairo University`;
+const ST={};
+const parse=(t,l)=>t.split('\n').map(r=>{const[en,ar,z,k]=r.split('|');if(ar)ST[en]={en,ar,z:+z,k:k||'',ls:new Set()};ST[en].ls.add(l);return en});
+const a1=parse(L1,1),a2=parse(L2,2),a3=parse(L3,3),nb=parse(NB,3),sb=parse(SB,3);
+// Line 3 runs as two services that split at Kit Kat.
+const SV=[{l:1,s:a1},{l:2,s:a2},{l:3,s:[...a3,...nb]},{l:3,s:[...a3,...sb]}];
+const TRUNK=new Set(a3), names=Object.keys(ST);
+const LATE=new Set(['Adly Mansour','El Haykestep','Omar Ibn El Khattab','Qobaa','Hesham Barakat','El Nozha']);
+
+// Best route for each number of changes: fewest stops with exactly k rides + 1.
+const routes=(from,to)=>{
+  let layer=new Map([[from,{n:0,legs:[]}]]);const found=[];
+  for(let k=0;k<4;k++){
+    const next=new Map();
+    for(const[st,r]of layer)SV.forEach((v,vi)=>{
+      const i=v.s.indexOf(st);if(i<0)return;
+      const last=r.legs[r.legs.length-1];if(last&&last.v===vi)return;
+      v.s.forEach((d,j)=>{if(j===i)return;const n=r.n+Math.abs(i-j),o=next.get(d);if(!o||n<o.n)next.set(d,{n,legs:[...r.legs,{v:vi,i,j}]})});
+    });
+    const hit=next.get(to);if(hit&&(!found.length||hit.n<found[found.length-1].n))found.push(hit);
+    layer=next;
+  }
+  return found;
+};
+const legStops=g=>{const s=SV[g.v].s;return g.i<g.j?s.slice(g.i,g.j+1):s.slice(g.j,g.i+1).reverse()};
+const toward=g=>{const s=SV[g.v].s;if(g.i>g.j)return[s[0]];
+  if(g.v>=2&&TRUNK.has(s[g.j]))return['Rod El Farag Corridor','Cairo University'];return[s[s.length-1]]};
+const FARE=[[10,12,15,20],[5,6,8,10],[5,5,5,5],[5,6,8,10]];
+const band=n=>n<=9?0:n<=16?1:n<=23?2:3;
+const fare=(n,w)=>{const a=FARE[w][band(n)],b=FARE[w][band(n+1)];return{a,b,edge:a!==b}};
+// Pass prices by rider, for 1, 2, 3-4 and 5-6 zones. A month allows 60 trips.
+// Riders with a disability have no monthly pass, only a 3-month one.
+const PASS=[[390,440,510,600],[275,350,415,470],[150,200,250,300],[300,360,450,600]];
+const TRIPS=60, passFor=(z,w)=>({p:PASS[w][z<2?0:z<3?1:z<5?2:3],m:w===2?3:1});
+// What a pass saves over tickets, across the months it lasts. Trips past the limit need tickets either way.
+const saving=(n,f,ps)=>Math.min(n,TRIPS)*ps.m*f-ps.p;
+
+// Search
+const norm=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f\u064b-\u0652\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[^a-z0-9\u0621-\u064a ]+/g,' ').replace(/\s+/g,' ').trim();
+const bare=t=>norm(t).split(' ').filter(w=>!/^(el|al|ال)$/.test(w)).map(w=>w.replace(/^ال(?=..)/,'')).join(' ');
+const IDX=names.map(n=>({n,en:bare(n),ar:bare(ST[n].ar),k:bare(ST[n].k)}));
+const dist=(a,b)=>{let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[b.length]};
+const score=(q,x)=>{
+  for(const t of[x.en,x.ar]){if(t===q)return 0;if(t.startsWith(q))return 1}
+  for(const t of[x.en,x.ar])if((' '+t).includes(' '+q))return 2;
+  if((' '+x.k).includes(' '+q))return 3;
+  for(const t of[x.en,x.ar])if(q.length>1&&t.includes(q))return 4;
+  if(q.length>=3)for(const t of[x.en,x.ar,...x.en.split(' '),...x.ar.split(' '),...x.k.split(' ')]){
+    if(t.length<3)continue;const d=Math.min(dist(q,t),dist(q,t.slice(0,q.length)));if(d<=(q.length>5?2:1))return 5+d}
+  return 99};
+const search=q=>{q=bare(q);if(!q)return names.slice().sort((a,b)=>a.localeCompare(b));
+  return IDX.map(x=>[score(q,x),x.n]).filter(x=>x[0]<99).sort((a,b)=>a[0]-b[0]||a[1].length-b[1].length).slice(0,8).map(x=>x[1])};
+
+const $=i=>document.getElementById(i), esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+const badge=l=>`<span class="b" style="background:var(--m${l})">M${l}</span>`;
+const ar=t=>`<span lang="ar" dir="rtl">${t}</span>`;
+let state={from:'Maadi',to:'Heliopolis',who:0,alt:0,trips:'40',open:false,legs:[]};
+let trip=null;
+try{const s=JSON.parse(localStorage.getItem('cairo-metro-trip'));if(s&&ST[s.from]&&ST[s.to])state={from:s.from,to:s.to,who:[0,1,2,3].includes(s.who)?s.who:0,alt:0,trips:/^\d{1,3}$/.test(s.trips)?s.trips:'40',open:!!s.open,legs:[]}}catch(e){}
+
+const plural=(n,w)=>`${n} ${w}${n===1?'':'s'}`;
+const save=()=>{try{localStorage.setItem('cairo-metro-trip',JSON.stringify(state))}catch(e){}};
+const judge=()=>{
+  save();if(!trip)return;
+  const n=/^\d+$/.test(state.trips)?+state.trips:0,{f,ps}=trip;
+  if(!n){$('verdict').innerHTML='<p class="note">Enter how many trips you make, for example 40.</p>';return}
+  const N=n*ps.m,extra=Math.max(0,n-TRIPS)*ps.m,name=ps.m===3?'3-month pass':'monthly pass',per=ps.m===3?' over 3 months':' a month';
+  const lo=saving(n,f.a,ps),hi=saving(n,f.b,ps),rng=(a,b)=>a===b?a:a+' to '+b;
+  const from=x=>{const k=Math.floor(ps.p/(x*ps.m))+1;return k<=TRIPS?k:0},k=from(f.a),kb=from(f.b);
+  let say,why='';
+  if(lo>0)say=`Yes, buy the ${name}. You save EGP ${rng(lo,hi)}${per}.`;
+  else if(hi<0||(hi===0&&lo<0)){say=`No, stick with single tickets. The ${name} costs EGP ${rng(-hi,-lo)} more${per}.`}
+  else if(lo===0&&hi===0)say=`It makes no difference. Both cost the same.`;
+  else say=`It depends on your ticket price. At EGP ${f.a} a ticket the pass costs EGP ${-lo} more. At EGP ${f.b} it saves EGP ${hi}.`;
+  if(hi<=0||lo<=0)why=k?(k===kb?`The pass starts to pay off at ${k} trips a month.`:`The pass starts to pay off at ${kb?kb+' to ':''}${k} trips a month.`):kb?`The pass only pays off if your ticket is EGP ${f.b}, from ${kb} trips a month.`:`On this route the pass never pays off, because it allows only ${TRIPS} trips a month.`;
+  if(extra)why+=` The pass covers ${TRIPS*ps.m} trips, so you would buy ${extra} extra single ${extra===1?'ticket':'tickets'}.`;
+  const T=N*f.a,T2=N*f.b,P=ps.p+extra*f.a,P2=ps.p+extra*f.b,mx=Math.max(T2,P2);
+  const row=(t,a,b,best)=>`<span>${t}</span><b>EGP ${rng(a,b)}</b><i class="${best?'best':''}" style="width:${Math.max(2,b/mx*100)}%"></i>`;
+  // The pass and the extra tickets, drawn end to end on the same scale as the tickets bar.
+  const stack=()=>{const c=lo>0?'best':'',x=extra*f.b;
+    return `<span>Pass + extra tickets</span><b>EGP ${rng(P,P2)}</b><span class="stack" style="width:${P2/mx*100}%"><i class="${c}" style="flex:${ps.p} 1 0"></i><i class="ex" style="flex:${x} 1 0"></i></span><span class="key"><span><i class="${c}"></i>Pass EGP ${ps.p}</span><span><i class="ex${c?' on':''}"></i>${plural(extra,'extra ticket')} EGP ${rng(extra*f.a,x)}</span></span>`};
+  $('verdict').innerHTML=`<p class="say">${say}</p><div class="cost">${row(N+' tickets',T,T2,hi<=0&&lo<0)}${extra?stack():row('Pass',P,P2,lo>0)}</div>${why?`<p class="note">${why.trim()}</p>`:''}`;
+};
+const draw=()=>{
+  save();trip=null;
+  const{from,to,who}=state;
+  $('who').hidden=$('reg').hidden=!from||!to||from===to;
+  if(!from||!to){$('sum').innerHTML='<p class="msg">Choose a start and an end station.</p>';$('out').innerHTML='';return}
+  if(from===to){$('sum').innerHTML='<p class="msg">You are already there. Pick two different stations.</p>';$('out').innerHTML='';return}
+  const rs=routes(from,to),r=rs[state.alt]||rs[0],ch=r.legs.length-1,f=fare(r.n,who);
+  $('sum').innerHTML=`<div class="sum"><div><b>${r.n}</b><span>${r.n===1?'stop':'stops'}<br>${ar('محطات')}</span></div><div><b>${ch}</b><span>${ch===1?'change':'changes'}<br>${ar('تغيير')}</span></div><div><b>${f.edge?f.a+'/'+f.b:f.a}</b><span>EGP ticket<br>${ar('جنيه')}</span></div></div>`;
+  // Stops between the two ends fold away behind a button. A single one is just shown.
+  const list=(a,i)=>{const li=(x,h)=>`<li${h?' hidden':''}><span>${x}</span>${ar(ST[x].ar)}</li>`,mid=a.slice(1,-1),fold=mid.length>1,on=state.legs.includes(i);
+    return li(a[0])+(fold?`<li class="more"><button type="button" data-leg="${i}" aria-expanded="${on}"><span>${mid.length} stops in between</span><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9l7 7 7-7"/></svg></button></li>`:'')+mid.map(x=>li(x,fold&&!on)).join('')+li(a[a.length-1])};
+  let h='';
+  if(f.edge)h+=`<p class="note">This trip is right on a price limit: EGP ${f.a} if only the ${r.n} stops you ride count, EGP ${f.b} if your starting station counts too.</p>`;
+  r.legs.forEach((g,i)=>{
+    const l=SV[g.v].l,s=legStops(g),t=toward(g);
+    if(i){const same=SV[r.legs[i-1].v].l===l;h+=`<p class="chg">Change at ${s[0]} ${same?'to the other Line 3 branch':'to Line '+l} · ${ar('غيّر في '+ST[s[0]].ar)}</p>`}
+    h+=`<section class="ride" style="--c:var(--m${l})"><p class="dir">${badge(l)}<span>Towards ${t.join(' or ')}<small>${plural(s.length-1,'stop')} · ${ar('اتجاه '+t.map(x=>ST[x].ar).join(' أو '))}</small></span></p><ol>${list(s,i)}</ol></section>`});
+  const o=state.alt?rs[0]:rs[1];
+  if(o){const oc=o.legs.length-1,d=o.n-r.n;h+=`<div class="alt">${d<0?`A route with ${plural(-d,'fewer stop').replace('fewer stops','fewer stops')} needs ${plural(oc,'change')}: ${plural(o.n,'stop')} in all.`:`The route with the fewest changes has ${plural(oc,'change')} and ${plural(o.n,'stop')}.`}<br><button type="button" id="alt">Show that route</button></div>`}
+  const zs=[];r.legs.forEach(g=>legStops(g).forEach(x=>{const z=ST[x].z;if(!zs.includes(z))zs.push(z)}));
+  const late=r.legs.some(g=>legStops(g).some(x=>ST[x].z===11||LATE.has(x)));
+  trip={f,ps:passFor(zs.length,who)};
+  $('zinfo').textContent=`${who===2?'There is no monthly pass for riders with a disability, so this uses the 3-month one. ':''}This route passes through ${plural(zs.length,'zone')} (${zs.join(', ')}), so the pass is EGP ${trip.ps.p} for ${trip.ps.m*30} days and up to ${trip.ps.m*TRIPS} trips.${late?' Check the zones at a ticket office, as the operator’s page does not list the newest Line 3 stations yet.':''}`;
+  judge();
+  $('out').innerHTML=h;
+  if($('alt'))$('alt').onclick=()=>{state.alt=state.alt?0:1;state.legs=[];draw();scrollTo(0,0)};
+};
+
+const combo=id=>{
+  const inp=$(id),ul=$(id+'-l');let items=[],at=-1;
+  const close=()=>{ul.hidden=true;inp.setAttribute('aria-expanded','false');inp.removeAttribute('aria-activedescendant');at=-1};
+  const mark=()=>{[...ul.children].forEach((e,i)=>e.setAttribute('aria-selected',i===at));const e=ul.children[at];
+    if(e&&items.length){inp.setAttribute('aria-activedescendant',e.id);if(e.offsetTop<ul.scrollTop)ul.scrollTop=e.offsetTop;else if(e.offsetTop+e.offsetHeight>ul.scrollTop+ul.clientHeight)ul.scrollTop=e.offsetTop+e.offsetHeight-ul.clientHeight}};
+  const open=q=>{items=search(q);at=items.length&&q?0:-1;
+    ul.innerHTML=items.length?items.map((n,i)=>`<li role="option" id="${id}-o${i}" data-n="${n}"><span class="n">${n}<small>${ar(ST[n].ar)}</small></span>${[...ST[n].ls].sort().map(badge).join('')}</li>`).join(''):`<li class="none">No station matches “${esc(q)}”. Try another spelling, or Arabic.</li>`;
+    ul.hidden=false;ul.scrollTop=0;inp.setAttribute('aria-expanded','true');mark()};
+  const pick=n=>{state[id]=n;state.alt=0;state.legs=[];inp.value=n;close();draw()};
+  inp.addEventListener('focus',()=>{inp.select();open('')});
+  inp.addEventListener('click',()=>{if(ul.hidden)open('');setTimeout(()=>{if(inp.value===state[id])inp.select()})}); // after the browser drops the selection
+  inp.addEventListener('input',()=>open(inp.value));
+  inp.addEventListener('keydown',e=>{
+    if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(ul.hidden)return open('');if(!items.length)return;at=(at+(e.key==='ArrowDown'?1:-1)+items.length+(at<0&&e.key==='ArrowUp'?1:0))%items.length;mark()}
+    else if(e.key==='Enter'){if(!ul.hidden&&items[at]){e.preventDefault();pick(items[at]);if(id==='from')$('to').focus();else inp.blur()}}
+    else if(e.key==='Escape'){inp.value=state[id];close()}});
+  inp.addEventListener('blur',()=>{inp.value=state[id];close()});
+  ul.addEventListener('mousedown',e=>e.preventDefault());
+  ul.addEventListener('click',e=>{const o=e.target.closest('[data-n]');if(o){pick(o.dataset.n);inp.blur()}});
+};
+const sync=()=>{$('from').value=state.from;$('to').value=state.to;$('w'+state.who).checked=true;$('trips').value=state.trips;$('reg').open=state.open;draw()};
+combo('from');combo('to');
+$('swap').onclick=()=>{state={...state,from:state.to,to:state.from,alt:0,legs:[]};sync()};
+$('who').addEventListener('change',e=>{state.who=+e.target.value;draw()});
+$('out').addEventListener('click',e=>{const b=e.target.closest('[data-leg]');if(!b)return;
+  const i=+b.dataset.leg,on=!state.legs.includes(i);state.legs=on?[...state.legs,i]:state.legs.filter(x=>x!==i);
+  b.setAttribute('aria-expanded',on);b.closest('ol').querySelectorAll('li:not(.more):not(:first-child):not(:last-child)').forEach(l=>l.hidden=!on)});
+$('reg').addEventListener('toggle',()=>{state.open=$('reg').open;save()});
+// Accept Arabic digits too, and drop anything that is not a digit.
+$('trips').addEventListener('input',e=>{const v=e.target.value.replace(/[٠-٩]/g,c=>c.charCodeAt()-1632).replace(/\D/g,'');e.target.value=v;state.trips=v;judge()});
+$('trips').addEventListener('focus',e=>e.target.select());
+window.claude?.hot?.snapshot?.(()=>state);
+const start=d=>{if(d&&ST[d.from]&&ST[d.to])state={...state,...d};sync()};
+if(window.claude?.hot?.ready)window.claude.hot.ready(start);else start(window.claude?.hot?.data);
+window.metro={routes,search,legStops,SV,ST,fare,toward,saving,passFor};
+}
+</script>
+</body>
+</html>
