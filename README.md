@@ -42,7 +42,7 @@ The "Regular trip?" section compares single tickets with a monthly pass for the 
 ## Data notes
 
 - Fares and pass prices are as of December 2026.
-- It is not confirmed whether the starting station counts towards a fare. Trips of exactly 9, 16 or 23 stops show both possible prices.
+- Tickets are priced by the number of stations on the shortest route, counting the one you start from. This matches the operator's own planner, checked on 23 December 2026.
 - Zones 1 to 9, and zone 10 from Haroun to El Shams Club, match the operator's website. The rest of zone 10 and all of zone 11 come from a transport news site.
 - Line 4 is not included.
 

@@ -33,7 +33,7 @@ Unofficial, bilingual (Arabic and English) map and route planner for Cairo Metro
 - Tickets are priced by stations, passes by zones passed through, including the first
 - A monthly pass covers 60 trips in 30 days. Extra trips are priced as single tickets.
 - Riders with a disability are compared on the 3-month pass
-- It is not confirmed whether the starting station counts towards a fare, so trips of exactly 9, 16 or 23 stops show both prices
+- The starting station counts towards a fare: 9 stops is 10 stations. The shortest route sets the price, even when the route shown is longer. Both were checked against cairometro.gov.eg on 23 December 2026.
 
 ## Languages
 

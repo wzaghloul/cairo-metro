@@ -73,11 +73,30 @@ test('ticket and pass prices match the data file for every rider', async () => {
   const price = (n, r) => (METRO.tickets.find(t => n <= t.upTo) || METRO.tickets.at(-1))[r];
   RIDERS.forEach((r, w) => {
     got[w].fares.forEach((f, i) => {
-      const n = i + 1, a = price(n, r), b = price(n + 1, r);
-      assert.deepEqual(f, { a, b, edge: a !== b }, `${n} stops, ${r}`);
+      // i + 1 stops, plus the station the trip starts from
+      assert.equal(f, price(i + 2, r), `${i + 1} stops, ${r}`);
     });
     got[w].passes.forEach((p, i) => assert.deepEqual(p, { p: METRO.passes.prices.find(x => i + 1 <= x.zones)[r], m: METRO.passes.months[r] }, `${i + 1} zones, ${r}`));
   });
+});
+
+test('the shortest route sets the ticket price, whichever route is shown', async () => {
+  // Checked on cairometro.gov.eg on 23 December 2026: start, end and the number of stations it counts.
+  const official = [['Sadat', 'Rod El Farag', 6], ['Sadat', 'Mezallat', 9], ['Sadat', 'Saray El Qobba', 10], ['Helwan', 'El Malek El Saleh', 16],
+    ['Adly Mansour', 'El Geish', 17], ['Helwan', 'Ghamra', 23], ['Adly Mansour', 'Sudan', 24], ['Maadi', 'Heliopolis', 21],
+    ['Hammamat El Qobba', 'Haroun', 16], ['El Bohouth', 'Sudan', 8], ['Faisal', 'Ring Road', 12], ['Cairo University', 'El Geish', 9], ['Boulak El Dakrour', 'Qobaa', 23]];
+  const got = await site.visit(PAGE, { args: official }, ({ win: { metro: m }, args }) => args.map(([a, b]) => {
+    const rs = m.routes(a, b); return [rs.at(-1).n + 1, m.ticket(rs, 0)];
+  }));
+  official.forEach(([a, b, n], i) => assert.deepEqual(got[i], [n, METRO.tickets.find(t => n <= t.upTo).public], `${a} to ${b}`));
+});
+
+test('the page explains a price that comes from a shorter route', async () => {
+  const read = ({ doc }) => [doc.querySelectorAll('#sum b')[2].textContent, doc.querySelector('#out .note')?.textContent || ''];
+  const [price, note] = await site.visit(PAGE, { storage: saved({ from: 'Hammamat El Qobba', to: 'Haroun' }) }, read);
+  assert.equal(price, String(METRO.tickets.find(t => 16 <= t.upTo).public));
+  assert.match(note, /shortest route, which is 16 stations/);
+  assert.equal((await site.visit(PAGE, { storage: saved({}) }, read))[1], '');
 });
 
 test('a pass saves nothing on trips beyond its limit', async () => {

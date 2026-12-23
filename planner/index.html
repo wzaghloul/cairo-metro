@@ -152,7 +152,10 @@ const toward=g=>{const s=SV[g.v].s;if(g.i>g.j)return[s[0]];
 const RIDER=['public','senior','disability','military']; // in the order of the saved setting
 const FARE=RIDER.map(r=>METRO.tickets.map(t=>t[r])),CUT=METRO.tickets.map(t=>t.upTo);
 const band=n=>{const i=CUT.findIndex(c=>n<=c);return i<0?CUT.length-1:i};
-const fare=(n,w)=>{const a=FARE[w][band(n)],b=FARE[w][band(n+1)];return{a,b,edge:a!==b}};
+// Price of a ride of n stops. The station you start from counts too, as on the operator's own planner.
+const fare=(n,w)=>FARE[w][band(n+1)];
+// A ticket covers a start and an end, not a route, so the shortest route sets its price. routes() lists that one last.
+const ticket=(rs,w)=>fare(rs[rs.length-1].n,w);
 // Riders with a disability have no monthly pass, only a 3-month one.
 const TRIPS=METRO.passes.tripsPerMonth,passFor=(z,w)=>({p:(METRO.passes.prices.find(x=>z<=x.zones)||METRO.passes.prices.at(-1))[RIDER[w]],m:METRO.passes.months[RIDER[w]]});
 // What a pass saves over tickets, across the months it lasts. Trips past the limit need tickets either way.
@@ -191,7 +194,7 @@ const TEXT={
   w0:['Public','الجمهور'],w1:['Over 60','فوق 60 سنة'],w3:['Military or police','القوات المسلحة والشرطة'],w2:['Disability','ذوو الهمم'],
   reg:['Regular trip?<small>See if a pass is worth buying<br>'+ar('هل الاشتراك أوفر؟')+'</small>','رحلة منتظمة؟<small>هل الاشتراك أوفر؟<br>'+en('See if a pass is worth buying')+'</small>'],
   ask:['One-way trips per month<small>40 is there and back on 20 days</small>','عدد الرحلات في الشهر (اتجاه واحد)<small>40 تعني ذهابًا وعودة لمدة 20 يومًا</small>'],
-  foot:[`Unofficial. Lines 1 to 3, with ticket and pass prices as of ${METRO.checked.en}. Fares are worked out from the number of stops on the route shown.`,`موقع غير رسمي. يشمل الخطوط من 1 إلى 3، وأسعار التذاكر والاشتراكات حتى ${METRO.checked.ar}. تُحسب التذكرة بعدد محطات المسار المعروض.`]
+  foot:[`Unofficial. Lines 1 to 3, with ticket and pass prices as of ${METRO.checked.en}. Tickets are priced by the number of stations on the shortest route, counting the one you start from.`,`موقع غير رسمي. يشمل الخطوط من 1 إلى 3، وأسعار التذاكر والاشتراكات حتى ${METRO.checked.ar}. تُحسب التذكرة بعدد محطات أقصر مسار، مع محطة الركوب.`]
 };
 const words=()=>{
   const h=document.documentElement;h.lang=state.lang;h.dir=isAr()?'rtl':'ltr';
@@ -213,26 +216,22 @@ const judge=()=>{
   const n=/^\d+$/.test(state.trips)?+state.trips:0,{f,ps}=trip;
   if(!n){$('verdict').innerHTML=`<p class="note">${pick2('Enter how many trips you make, for example 40.','اكتب عدد رحلاتك، مثلًا 40.')}</p>`;return}
   const N=n*ps.m,extra=Math.max(0,n-TRIPS)*ps.m,q=ps.m===3;
-  const lo=saving(n,f.a,ps),hi=saving(n,f.b,ps),rng=(a,b)=>a===b?a:pick2(`${a} to ${b}`,`${a} إلى ${b}`);
-  const from=x=>{const k=Math.floor(ps.p/(x*ps.m))+1;return k<=TRIPS?k:0},k=from(f.a),kb=from(f.b);
+  const gain=saving(n,f,ps);
+  const k=Math.floor(ps.p/(f*ps.m))+1; // the first number of trips at which the pass is cheaper
   const name=pick2(q?'3-month pass':'monthly pass',q?'اشتراك الثلاثة أشهر':'الاشتراك الشهري'),per=pick2(q?' over 3 months':' a month',q?' خلال 3 أشهر':' في الشهر');
   let say,why='';
-  if(lo>0)say=pick2(`Yes, buy the ${name}. You save ${egp(rng(lo,hi))}${per}.`,`نعم، اشترِ ${name}. توفر ${egp(rng(lo,hi))}${per}.`);
-  else if(hi<0||(hi===0&&lo<0))say=pick2(`No, stick with single tickets. The ${name} costs ${egp(rng(-hi,-lo))} more${per}.`,`لا، التذاكر أوفر لك. ${name} أغلى بمقدار ${egp(rng(-hi,-lo))}${per}.`);
-  else if(lo===0&&hi===0)say=pick2('It makes no difference. Both cost the same.','لا فرق، فالتكلفة واحدة.');
-  else say=pick2(`It depends on your ticket price. At ${egp(f.a)} a ticket the pass costs ${egp(-lo)} more. At ${egp(f.b)} it saves ${egp(hi)}.`,`يعتمد على سعر تذكرتك. إذا كانت ${egp(f.a)} فالاشتراك أغلى بمقدار ${egp(-lo)}، وإذا كانت ${egp(f.b)} فهو يوفر ${egp(hi)}.`);
-  if(hi<=0||lo<=0){
-    const at=k&&kb&&k!==kb?rng(kb,k):k||kb;
-    why=k?pick2(`The pass starts to pay off at ${at} trips a month.`,`يبدأ الاشتراك في التوفير من ${isAr()&&at===k?arN(k,'trip'):at+' رحلة'} في الشهر.`)
-      :kb?pick2(`The pass only pays off if your ticket is ${egp(f.b)}, from ${kb} trips a month.`,`يوفر الاشتراك فقط إذا كانت تذكرتك ${egp(f.b)}، بدءًا من ${arN(kb,'trip')} في الشهر.`)
-      :pick2(`On this route the pass never pays off, because it allows only ${TRIPS} trips a month.`,`في هذا المسار لا يوفر الاشتراك أبدًا، لأنه يسمح بحد أقصى ${TRIPS} رحلة في الشهر.`)}
+  if(gain>0)say=pick2(`Yes, buy the ${name}. You save ${egp(gain)}${per}.`,`نعم، اشترِ ${name}. توفر ${egp(gain)}${per}.`);
+  else if(gain<0)say=pick2(`No, stick with single tickets. The ${name} costs ${egp(-gain)} more${per}.`,`لا، التذاكر أوفر لك. ${name} أغلى بمقدار ${egp(-gain)}${per}.`);
+  else say=pick2('It makes no difference. Both cost the same.','لا فرق، فالتكلفة واحدة.');
+  if(gain<=0)why=k<=TRIPS?pick2(`The pass starts to pay off at ${k} trips a month.`,`يبدأ الاشتراك في التوفير من ${arN(k,'trip')} في الشهر.`)
+    :pick2(`On this route the pass never pays off, because it allows only ${TRIPS} trips a month.`,`في هذا المسار لا يوفر الاشتراك أبدًا، لأنه يسمح بحد أقصى ${TRIPS} رحلة في الشهر.`);
   if(extra)why+=pick2(` The pass covers ${TRIPS*ps.m} trips, so you would buy ${extra} extra single ${extra===1?'ticket':'tickets'}.`,` يغطي الاشتراك ${TRIPS*ps.m} رحلة، لذلك ستحتاج إلى ${arN(extra,'ticket')} ${extra===2?'إضافيتين':'إضافية'}.`);
-  const T=N*f.a,T2=N*f.b,P=ps.p+extra*f.a,P2=ps.p+extra*f.b,mx=Math.max(T2,P2);
-  const row=(t,a,b,best)=>`<span>${t}</span><b>${egp(rng(a,b))}</b><i class="${best?'best':''}" style="width:${Math.max(2,b/mx*100)}%"></i>`;
+  const T=N*f,x=extra*f,P=ps.p+x,mx=Math.max(T,P);
+  const row=(t,a,best)=>`<span>${t}</span><b>${egp(a)}</b><i class="${best?'best':''}" style="width:${Math.max(2,a/mx*100)}%"></i>`;
   // The pass and the extra tickets, drawn end to end on the same scale as the tickets bar.
-  const stack=()=>{const c=lo>0?'best':'',x=extra*f.b;
-    return `<span>${pick2('Pass + extra tickets','اشتراك + تذاكر إضافية')}</span><b>${egp(rng(P,P2))}</b><span class="stack" style="width:${P2/mx*100}%"><i class="${c}" style="flex:${ps.p} 1 0"></i><i class="ex" style="flex:${x} 1 0"></i></span><span class="key"><span><i class="${c}"></i>${pick2('Pass','الاشتراك')} ${egp(ps.p)}</span><span><i class="ex${c?' on':''}"></i>${pick2(plural(extra,'extra ticket'),arS(extra,'ticket')+(extra===2?' إضافيتان':' إضافية'))} ${egp(rng(extra*f.a,x))}</span></span>`};
-  $('verdict').innerHTML=`<p class="say">${say}</p><div class="cost">${row(num(N,'ticket'),T,T2,hi<=0&&lo<0)}${extra?stack():row(pick2('Pass','الاشتراك'),P,P2,lo>0)}</div>${why?`<p class="note">${why.trim()}</p>`:''}`;
+  const stack=()=>{const c=gain>0?'best':'';
+    return `<span>${pick2('Pass + extra tickets','اشتراك + تذاكر إضافية')}</span><b>${egp(P)}</b><span class="stack" style="width:${P/mx*100}%"><i class="${c}" style="flex:${ps.p} 1 0"></i><i class="ex" style="flex:${x} 1 0"></i></span><span class="key"><span><i class="${c}"></i>${pick2('Pass','الاشتراك')} ${egp(ps.p)}</span><span><i class="ex${c?' on':''}"></i>${pick2(plural(extra,'extra ticket'),arS(extra,'ticket')+(extra===2?' إضافيتان':' إضافية'))} ${egp(x)}</span></span>`};
+  $('verdict').innerHTML=`<p class="say">${say}</p><div class="cost">${row(num(N,'ticket'),T,gain<0)}${extra?stack():row(pick2('Pass','الاشتراك'),P,gain>0)}</div>${why?`<p class="note">${why.trim()}</p>`:''}`;
 };
 const draw=()=>{
   save();trip=null;
@@ -240,14 +239,15 @@ const draw=()=>{
   $('who').hidden=$('reg').hidden=!from||!to||from===to;
   if(!from||!to){$('sum').innerHTML=`<p class="msg">${pick2('Choose a start and an end station.','اختر محطة البداية ومحطة النهاية.')}</p>`;$('out').innerHTML='';return}
   if(from===to){$('sum').innerHTML=`<p class="msg">${pick2('You are already there. Pick two different stations.','أنت هناك بالفعل. اختر محطتين مختلفتين.')}</p>`;$('out').innerHTML='';return}
-  const rs=routes(from,to),r=rs[state.alt]||rs[0],ch=r.legs.length-1,f=fare(r.n,who);
+  const rs=routes(from,to),r=rs[state.alt]||rs[0],ch=r.legs.length-1,f=ticket(rs,who);
   const cell=(v,e,a)=>`<div><b>${v}</b><span>${pick2(e,a)}<br>${second(e,a)}</span></div>`,few=(n,w)=>n>2&&n%100>2&&n%100<11?AR[w][2]:w==='stop'?'محطة':'تغيير';
-  $('sum').innerHTML=`<div class="sum">${cell(r.n,r.n===1?'stop':'stops',few(r.n,'stop'))}${cell(ch,ch===1?'change':'changes',few(ch,'change'))}${cell(f.edge?f.a+'/'+f.b:f.a,'EGP ticket','جنيه للتذكرة')}</div>`;
+  $('sum').innerHTML=`<div class="sum">${cell(r.n,r.n===1?'stop':'stops',few(r.n,'stop'))}${cell(ch,ch===1?'change':'changes',few(ch,'change'))}${cell(f,'EGP ticket','جنيه للتذكرة')}</div>`;
   // Stops between the two ends fold away behind a button. A single one is just shown.
   const list=(a,i)=>{const li=(x,h)=>`<li${h?' hidden':''}>${both(x)}</li>`,mid=a.slice(1,-1),fold=mid.length>1,on=state.legs.includes(i);
     return li(a[0])+(fold?`<li class="more"><button type="button" data-leg="${i}" aria-expanded="${on}"><span>${pick2(mid.length+' stops in between',arS(mid.length,'stop')+' بينهما')}</span><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9l7 7 7-7"/></svg></button></li>`:'')+mid.map(x=>li(x,fold&&!on)).join('')+li(a[a.length-1])};
   let h='';
-  if(f.edge)h+=`<p class="note">${pick2(`This trip is right on a price limit: ${egp(f.a)} if only the ${r.n} stops you ride count, ${egp(f.b)} if your starting station counts too.`,`هذه الرحلة على حد السعر: ${egp(f.a)} إذا حُسبت ${arN(r.n,'stop')} فقط، و${egp(f.b)} إذا حُسبت محطة الركوب أيضًا.`)}</p>`;
+  // Said only where the number of stops shown would suggest another price.
+  if(f!==fare(r.n,who)){const c=rs[rs.length-1].n+1;h+=`<p class="note">${pick2(`Tickets are priced by the shortest route, which is ${plural(c,'station')} counting the one you start from. So this trip costs ${egp(f)} even on the longer route.`,`يُحسب سعر التذكرة على أقصر مسار، وهو ${arN(c,'stop')} مع محطة الركوب. لذلك تكلفة هذه الرحلة ${egp(f)} حتى على المسار الأطول.`)}</p>`}
   r.legs.forEach((g,i)=>{
     const l=SV[g.v].l,s=legStops(g),t=toward(g);
     if(i){const same=SV[r.legs[i-1].v].l===l,x=s[0],e=`Change at ${x}`,a=`غيّر في ${ST[x].ar}`;
@@ -303,7 +303,7 @@ $('trips').addEventListener('focus',e=>e.target.select());
 window.claude?.hot?.snapshot?.(()=>state);
 const start=d=>{if(d&&ST[d.from]&&ST[d.to])state={...state,...d};sync()};
 if(window.claude?.hot?.ready)window.claude.hot.ready(start);else start(window.claude?.hot?.data);
-window.metro={routes,search,legStops,SV,ST,fare,toward,saving,passFor};
+window.metro={routes,search,legStops,SV,ST,fare,ticket,toward,saving,passFor};
 }
 </script>
 </body>
