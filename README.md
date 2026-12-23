@@ -30,3 +30,11 @@ The "Regular trip?" section compares single tickets with a monthly pass for the 
 - It is not confirmed whether the starting station counts towards a fare. Trips of exactly 9, 16 or 23 stops show both possible prices.
 - Zones 1 to 9, and zone 10 from Haroun to El Shams Club, match the operator's website. The rest of zone 10 and all of zone 11 come from a transport news site.
 - Line 4 is not included.
+
+## License
+
+- **Code:** [MIT](LICENSE)
+- **Map images:** [CC BY 4.0](LICENSE-MAPS.md), so please credit the project when you use them
+- **Fonts in `map-maker/fonts.js`:** SIL Open Font License 1.1, see the `OFL-` files in `map-maker/`
+
+This project is not connected to the Cairo Metro or its operators.
