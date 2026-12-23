@@ -78,9 +78,9 @@ Unofficial, bilingual (Arabic and English) map and route planner for Cairo Metro
 
 ## Committing
 
-- Always commit finished changes without asking first. Group them into commits that each do one thing.
+- Always commit and push finished changes without asking first. Group them into commits that each do one thing.
 - Commit as `24667125+wzaghloul@users.noreply.github.com`, never a real email address
-- Pushing to GitHub is separate: do it only when asked. A push to `main` also publishes the site
+- A push to `main` publishes the site, so run the tests before pushing and check the live site after
 
 ## Before committing
 
