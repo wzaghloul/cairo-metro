@@ -4,6 +4,10 @@ desktop.ini
 .vscode/
 node_modules/
 
+# Made by tools/build-site.mjs and wrangler
+/dist/
+.wrangler/
+
 # Drafts and notes that stay on this computer
 /private/
 
