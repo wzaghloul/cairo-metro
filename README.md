@@ -33,6 +33,12 @@ Run `node --test` in the project folder. It opens the real pages in the installe
 
 Expected prices are read from `data/metro.js`, so a new fare does not break the tests.
 
+## Publishing
+
+Every push to `main` runs the tests on GitHub. If they pass, `tools/build-site.mjs` collects the public files and they go to Cloudflare. The steps are in `.github/workflows/publish.yml` and the site settings in `wrangler.jsonc`.
+
+It needs two repository secrets on GitHub: `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. Without them, the tests still run but nothing is published.
+
 ## How the planner chooses a route
 
 It picks the fewest changes first, then the fewest stops. Line 3 is treated as two services that split at Kit Kat, so going from one western branch to the other counts as a change.

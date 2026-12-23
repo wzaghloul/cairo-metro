@@ -1,6 +1,6 @@
 # Cairo Metro
 
-Unofficial, bilingual (Arabic and English) map and route planner for Cairo Metro Lines 1 to 3. Static pages with no framework and nothing to install. Planned host: Cloudflare Pages. See `ROADMAP.md` for planned pages and open data questions.
+Unofficial, bilingual (Arabic and English) map and route planner for Cairo Metro Lines 1 to 3. Static pages with no framework and nothing to install. Host: Cloudflare Workers, as static files. See `ROADMAP.md` for planned pages and open data questions.
 
 ## Layout
 
@@ -15,6 +15,9 @@ Unofficial, bilingual (Arabic and English) map and route planner for Cairo Metro
 - `tools/export-map.mjs`: rebuilds the PDF and PNG with the installed Chrome or Edge
 - `tools/browser.mjs`: finds the installed browser, for the export and the tests
 - `tests/*.test.mjs`: tests for the data, planner and maps. `tests/browser.mjs` opens the pages for them
+- `tools/build-site.mjs`: copies the public files to `dist/`. A new page or folder must be added to its `PUBLIC` list to go online
+- `wrangler.jsonc`: Cloudflare settings
+- `.github/workflows/publish.yml`: runs the tests on every push, then publishes `main`
 - `private/`: git-ignored drafts
 
 ## Changing data
@@ -73,7 +76,7 @@ Unofficial, bilingual (Arabic and English) map and route planner for Cairo Metro
 
 - Always commit finished changes without asking first. Group them into commits that each do one thing.
 - Commit as `24667125+wzaghloul@users.noreply.github.com`, never a real email address
-- Pushing to GitHub is separate: do it only when asked
+- Pushing to GitHub is separate: do it only when asked. A push to `main` also publishes the site
 
 ## Before committing
 
