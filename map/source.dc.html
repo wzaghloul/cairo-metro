@@ -24,11 +24,11 @@ a{color:#0067b3}a:hover{color:#004a80}
     <path fill="#f3efe2" d="M1250 170H1590V722H1250Z"></path>
     <path fill="#f6e6d8" d="M1250 722H1590V1000L1487 1103H1165V1035L1250 950Z"></path>
     <path fill="#e4e8ec" d="M1590 170H2120V955H1590Z"></path>
-    <path fill="#f3efe2" d="M1290 1103H1487L1590 1000V955H2120V1290H1560L1420 1430H1200V1330L1290 1240Z"></path>
+    <path fill="#f3efe2" d="M1340 1103H1487L1590 1000V955H2120V1290H1560L1420 1430H1200V1330L1340 1190Z"></path>
     <path fill="#f6e6d8" d="M790 1610H860L900 1650H1430V2015H790Z"></path>
     <path fill="#f3efe2" d="M790 2015H1430V2395H1020L790 2165Z"></path>
     <path fill="#e4e8ec" d="M1020 2395H1540V2850H1060V2600L1020 2560Z"></path>
-    <path fill="#fff3bf" d="M905 1295L1097 1103H1290V1240L1200 1330V1430H1290V1560L1200 1650H900L860 1610H640V1430H905Z"></path>
+    <path fill="#fff3bf" d="M905 1295L1097 1103H1340V1190L1200 1330V1430H1290V1560L1200 1650H900L860 1610H640V1430H905Z"></path>
   </g>
   <g fill="none" stroke="#9fd2ee" stroke-linejoin="round" stroke-linecap="round">
     <path stroke-width="84" stroke-linecap="butt" d="M690 160V440Q690 470 711 491L784 564Q805 585 805 615V1110"></path>
@@ -82,7 +82,7 @@ a{color:#0067b3}a:hover{color:#004a80}
 <!-- stations -->
 <sc-for list="{{ stops }}" as="s" hint-placeholder-count="84">
   <div style="position: absolute; left: {{s.x}}px; top: {{s.y}}px; width: {{s.w}}px; height: {{s.w}}px; box-sizing: border-box; transform: translate(-50%, -50%); background: #ffffff; border: {{s.b}}px solid #161616; border-radius: {{s.r}}px"></div>
-  <div style="position: absolute; left: {{s.lx}}px; top: {{s.ly}}px; transform: translate({{s.t}}); white-space: nowrap; text-align: {{s.al}}; font-size: {{s.f}}px; font-weight: {{s.fw}}; line-height: 1.08">{{s.en}}<br><span lang="ar" style="font-family: Cairo; font-weight: {{s.aw}}; font-size: {{s.f}}px">{{s.ar}}</span></div>
+  <div style="position: absolute; left: {{s.lx}}px; top: {{s.ly}}px; transform: translate({{s.t}}); display: flex; flex-direction: {{s.fd}}; align-items: center; gap: 9px; white-space: nowrap; text-align: {{s.al}}; font-size: {{s.f}}px; font-weight: {{s.fw}}; line-height: 1.08"><div>{{s.en}}<br><span lang="ar" style="font-family: Cairo; font-weight: {{s.aw}}; font-size: {{s.f}}px">{{s.ar}}</span></div><svg aria-hidden="true" width="34" height="34" viewBox="-4 -4 32 32" style="flex: none; display: {{s.rail}}; background: #161616; border-radius: 6px"><path d="M6 2H18V17H6ZM6 10H18M9.4 13.5H9.6M14.4 13.5H14.6M8 17L4.5 22M16 17L19.5 22M6 20H18" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"></path></svg></div>
 </sc-for>
 
 <!-- line badges -->
@@ -114,6 +114,7 @@ a{color:#0067b3}a:hover{color:#004a80}
     <div style="display: flex; align-items: center; gap: 16px"><span style="flex: none; width: 36px; height: 36px; box-sizing: border-box; border: 6px solid #161616; border-radius: 18px; background: #fff; margin: 0 5px"></span><span>Interchange<br><span lang="ar" style="font-family: Cairo">محطة تبادلية</span></span></div>
     <div style="display: flex; align-items: center; gap: 16px"><span style="flex: none; width: 46px; height: 19px; background: #0067b3; display: flex; align-items: center; justify-content: center"><span style="width: 11px; height: 11px; background: #fff; border-radius: 2px"></span></span><span>Station<br><span lang="ar" style="font-family: Cairo">محطة</span></span></div>
     <div style="display: flex; align-items: center; gap: 16px"><svg aria-hidden="true" width="46" height="46" viewBox="-5 -5 34 34" style="flex: none; background: #7a4a21; border-radius: 8px"><path d="M3 9L12 4L21 9ZM5 9V18M9.5 9V18M14.5 9V18M19 9V18M3 20H21" fill="none" stroke="#fff" stroke-width="1.9" stroke-linejoin="round"></path></svg><span>Landmark<br><span lang="ar" style="font-family: Cairo">معلم</span></span></div>
+    <div style="display: flex; align-items: center; gap: 16px"><svg aria-hidden="true" width="34" height="34" viewBox="-4 -4 32 32" style="flex: none; margin: 0 6px; background: #161616; border-radius: 6px"><path d="M6 2H18V17H6ZM6 10H18M9.4 13.5H9.6M14.4 13.5H14.6M8 17L4.5 22M16 17L19.5 22M6 20H18" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"></path></svg><span>Train station<br><span lang="ar" style="font-family: Cairo">محطة قطار</span></span></div>
     <div style="display: flex; align-items: center; gap: 16px"><span style="flex: none; width: 46px; height: 7px; box-sizing: border-box; border: 2px solid #6b7177; background: #fff"></span><span>Monorail or LRT link<br><span lang="ar" style="font-family: Cairo">مونوريل أو قطار خفيف</span></span></div>
   </div>
 </div>
@@ -153,12 +154,14 @@ const S = [
 [860,1360,'Maspero','ماسبيرو','b',4,0],[715,1255,'Safaa Hegazy','صفاء حجازي','r',0,-16],[560,1100,'Kit Kat','الكيت كات','r',0,-22,'j'],[500,1040,'Sudan','السودان','l',0,8],[440,925,'Imbaba','إمبابة','l'],[440,860,'El Bohy','البوهي','l'],[440,795,'El Qawmia','القومية','l'],[440,730,'Ring Road','الطريق الدائري','l',0,8],[380,640,'Rod El Farag Corridor','محور روض الفرج','l',0,0,'t'],
 [450,1100,'El Tawfikia','التوفيقية','b'],[320,1230,'Wadi El Nile','وادي النيل','l'],[320,1350,'Gamaet El Dowal','جامعة الدول العربية','l'],[320,1490,'Boulak El Dakrour','بولاق الدكرور','l']
 ];
+// Metro stations beside a mainline (Egyptian National Railways) station.
+const RAIL = ['Al Shohadaa','Shubra El Kheima','Giza','Adly Mansour'];
 const stops = S.map(([x,y,en,ar,p,dx=0,dy=0,k='']) => {
   const big = k === 'x', term = k === 't';
   const T = {r:'0, -50%', l:'-100%, -50%', a:'-50%, -100%', b:'-50%, 0'}[p];
   const ox = {r:20,l:-20,a:0,b:0}[p], oy = {r:0,l:0,a:-16,b:15}[p];
   const strong = big || term || k === 'j';
-  return {x,y,en,ar,w:big?38:term||k==='j'?26:11,b:big?6:term||k==='j'?5:0,r:big?19:term?5:k==='j'?13:2,
+  return {x,y,en,ar,rail:RAIL.includes(en)?'block':'none',fd:p==='l'?'row-reverse':'row',w:big?38:term||k==='j'?26:11,b:big?6:term||k==='j'?5:0,r:big?19:term?5:k==='j'?13:2,
     lx:x+ox+dx,ly:y+oy+dy,t:T,al:{r:'left',l:'right',a:'center',b:'center'}[p],f:strong?22:19,fw:strong?700:500,aw:strong?800:600};
 });
 const I = {
@@ -181,7 +184,7 @@ civ:'M2 9L12 3L22 9V21H2ZM8 21V15C8 11.5 16 11.5 16 15V21'
 const marks = [
 [90,1935,'pyr','Pyramids of Giza','أهرامات الجيزة','r'],[90,1645,'mus','Grand Egyptian\nMuseum','المتحف المصري الكبير','r'],
 [440,1700,'uni','University\ndome','قبة الجامعة','r'],[715,1420,'tow','Cairo Tower','برج القاهرة','b'],
-[960,1450,'mus','Egyptian\nMuseum','المتحف\nالمصري','r'],[1164,1212,'tra','Ramses\nStation','محطة مصر','r'],
+[960,1450,'mus','Egyptian\nMuseum','المتحف\nالمصري','r'],[1164,1202,'tra','Ramses\nStation','محطة مصر','r'],
 [1480,523,'obe','Obelisk','المسلة','r'],[1885,735,'air','Cairo Airport','مطار القاهرة','r'],
 [1890,1010,'pal','Baron Empain\nPalace','قصر البارون','r'],[1775,1170,'sta','Cairo Stadium','استاد القاهرة','r'],
 [1310,1530,'mos','Al-Azhar and\nKhan el-Khalili','الأزهر وخان الخليلي','r'],[1210,1775,'cit','Citadel','قلعة صلاح الدين','r'],

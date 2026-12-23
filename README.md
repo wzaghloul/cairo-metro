@@ -8,6 +8,8 @@ A bilingual (Arabic and English) schematic map of Cairo Metro Lines 1 to 3, and 
 - `map/cairo-metro-map.pdf` and `.png`: the map for printing or sharing
 - `map/source.dc.html`: the map's source; station positions, labels and landmarks are in the arrays near the end
 - `map/build.mjs`: rebuilds `map/index.html` from the source with `node map/build.mjs`
+- `map-maker/index.html`: makes custom versions of the map. Switch zones, landmarks and each kind of logo on or off, pick the language, and save as PNG or SVG. The stations for each logo are listed in `LOGOS` in the script
+- `map-maker/fonts.js`: Fira Sans Condensed and Cairo (SIL Open Font License 1.1), embedded so that saved maps keep their lettering
 - `planner/index.html`: the route planner, with all station and fare data in the script
 
 Open either `index.html` in a browser. Nothing needs installing. The pages load their fonts from Google Fonts and use system fonts offline.
