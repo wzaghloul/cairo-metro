@@ -31,8 +31,9 @@ test('the language carries over from page to page, and every page fits a phone i
 });
 
 test('on a phone, the menu and the language button share one row in both languages', async () => {
-  // 390 for the phone, plus 15 for the scroll bar that only computers have
-  for (const page of PAGES) for (const lang of ['en', 'ar']) {
+  // 390 for the phone, plus 15 for the scroll bar that only computers have.
+  // These two pages carry their own font. The others would use whatever font this computer has, as the tests are offline.
+  for (const page of ['index.html', 'map/index.html']) for (const lang of ['en', 'ar']) {
     const h = await site.visit(page, { width: 405, storage: { 'cairo-metro-lang': lang } }, ({ doc }) => doc.querySelector('.bar').offsetHeight);
     assert.ok(h < 60, `${page} ${lang}: ${h}px high`);
   }
