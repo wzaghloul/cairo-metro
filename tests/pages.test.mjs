@@ -26,7 +26,7 @@ test('the language carries over from page to page, and every page fits a phone i
       const h = doc.documentElement;
       return [h.lang, h.dir, h.scrollWidth <= win.innerWidth, doc.querySelector('#lang .on').textContent, /undefined|NaN|null|\[object/.test(doc.body.innerText)];
     });
-    assert.deepEqual(r, [lang, lang === 'ar' ? 'rtl' : 'ltr', true, lang.toUpperCase(), false], `${page} ${width} ${lang}`);
+    assert.deepEqual(r, [lang, lang === 'ar' ? 'rtl' : 'ltr', true, lang === 'ar' ? 'العربية' : 'English', false], `${page} ${width} ${lang}`);
   }
 });
 

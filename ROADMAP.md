@@ -26,7 +26,7 @@ Planned pages and open data questions for the Cairo Metro website. Last updated 
 - **Accessibility:** step-free stations, once someone has checked them in person
 - **What's new:** fare changes, new stations, Line 4 progress
 
-Every page should have the AR/EN button and the date its facts were last checked.
+Every page should have the English/العربية button and the date its facts were last checked.
 
 ## Planner
 
