@@ -36,7 +36,7 @@ test('labels keep clear of each other, and of badges, logos, dots and lines', as
   const hits = await site.visit(MAKER, {}, async ({ doc }) => {
     await doc.fonts.ready;
     const ctx = doc.createElement('canvas').getContext('2d'), found = new Set(), GAP = 2;
-    for (const preset of ['std', 'all']) for (const lang of ['both', 'en', 'ar']) {
+    for (const preset of ['std', 'all']) for (const lang of ['both', 'both-ar', 'en', 'ar']) {
       doc.querySelector(`[data-preset=${preset}]`).click(); doc.getElementById('n-' + lang).click();
       const svg = doc.querySelector('svg[role=img]'), home = svg.getScreenCTM().inverse(), say = (a, b) => found.add(`${preset}, ${lang}: ${a} / ${b}`);
       // Where the ink of each label is, not the empty space around it. The Nile names run sideways, so they are left out.
@@ -106,14 +106,32 @@ test('each language setting shows only that language', async () => {
   assert.deepEqual(en.filter(t => /[\u0600-\u06ff]/.test(t)), []);
 });
 
+test('the first language leads everywhere: labels, title, legend and prices', async () => {
+  const pairs = [...METRO.stations.map(s => [s.en, s.mapAr || s.ar]), ['Network map with fare zones', 'خريطة الشبكة ومناطق الاشتراك'], ['North', 'شمال'], ['Interchange', 'محطة تبادلية'],
+    ['Helwan – New El Marg', 'حلوان – المرج الجديدة'], ['35 stations', '35 محطة'], ['Up to 9 stations', 'حتى 9 محطات'], ['1 zone', 'منطقة واحدة'], ['LRT to New Capital', 'القطار الكهربائي الخفيف']];
+  const seen = await site.visit(MAKER, {}, ({ doc }) => Object.fromEntries(['both', 'both-ar'].map(l => {
+    doc.getElementById('n-' + l).click();
+    return [l, [...doc.querySelectorAll('svg[role=img] text')].map(t => { const b = t.getBBox(); return { t: t.textContent.replace(/[\u2067\u2069]/g, ''), y: +t.getAttribute('y'), f: +t.getAttribute('font-size'), x: b.x, r: b.x + b.width }; })];
+  })));
+  for (const [l, first] of [['both', 0], ['both-ar', 1]]) {
+    const find = t => seen[l].find(q => q.t === t) || assert.fail(`${l}: ${t} is missing`);
+    for (const p of pairs) assert.ok(find(p[first]).y < find(p[1 - first]).y, `${l}: ${p[first]} should be above ${p[1 - first]}`);
+    const titles = ['Cairo Metro', 'مترو القاهرة'].map(find); assert.ok(titles[first].f > titles[1 - first].f, `${l}: the first title should be larger`);
+    // English reads from the left with the price on the right. Arabic is the other way round.
+    const name = find(['Up to 9 stations', 'حتى 9 محطات'][first]), price = find([`EGP ${METRO.tickets[0].public}`, `${METRO.tickets[0].public} جنيه`][first]);
+    assert.ok(first ? price.r < name.x : name.r < price.x, `${l}: the price is on the wrong side`);
+    assert.ok(seen[l].some(q => q.t.includes(['Unofficial', 'غير رسمية'][first])), `${l}: the note is in the wrong language`);
+  }
+});
+
 test('the map maker remembers its settings and survives damaged ones', async () => {
   const kept = await site.visit(MAKER, { width: 390 }, async page => {
-    page.doc.querySelector('[data-preset=min]').click(); page.doc.getElementById('n-ar').click();
+    page.doc.querySelector('[data-preset=min]').click(); page.doc.getElementById('n-both-ar').click();
     const was = JSON.stringify(page.win.mapMaker.state);
     await page.reload();
     return [was === JSON.stringify(page.win.mapMaker.state), page.win.mapMaker.state.lang, page.doc.documentElement.scrollWidth <= page.win.innerWidth];
   });
-  assert.deepEqual(kept, [true, 'ar', true]);
+  assert.deepEqual(kept, [true, 'both-ar', true]);
   for (const s of ['{broken', 'null', '{"lang":"fr"}'])
     assert.ok((await site.visit(MAKER, { storage: { 'cairo-metro-map': s } }, texts)).includes('Sadat'), s);
 });

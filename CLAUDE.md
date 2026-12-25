@@ -51,6 +51,7 @@ Unofficial, bilingual (Arabic and English) map and route planner for Cairo Metro
 - Any element that holds the map needs `dir="ltr"`, or its labels move on Arabic pages
 - Arabic pages are right to left: use logical CSS properties (`inset-inline-start`, `padding-inline-start`), not left and right
 - Arabic counting has its own forms for 1, 2, 3 to 10, and 11 and up: use `arN` and `arS` in the planner
+- The map has four language settings: `both` (English first), `both-ar` (Arabic first), `en` and `ar`. When Arabic leads, the legend and prices run right to left. New text on the map must go through `pair()` or check `arLeads()`.
 - In `draw.js`, wrap Arabic with `rtl()` so that mixed digits keep their order
 
 ## Design

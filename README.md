@@ -16,7 +16,7 @@ A bilingual (Arabic and English) schematic map of Cairo Metro Lines 1 to 3, and 
 - `about/index.html`: sources, privacy and how to report a mistake
 - `site/`: the menu, language setting and styles that these pages share
 - `map/cairo-metro-map.pdf` and `.png`: the standard map for printing or sharing
-- `map-maker/index.html`: makes custom versions of the map. Switch zones, landmarks and each kind of logo on or off, pick the language, and save as PNG or SVG. It is online, but the site does not link to it
+- `map-maker/index.html`: makes custom versions of the map. Switch zones, landmarks and each kind of logo on or off, pick English first, Arabic first or a single language, and save as PNG or SVG. It is online, but the site does not link to it
 - `map-maker/draw.js`: draws the map, for both the map page and the map maker
 - `map-maker/fonts.js`: Fira Sans Condensed and Cairo, embedded so that saved maps keep their lettering
 - `tools/`: scripts for checking the data and rebuilding the PDF and PNG

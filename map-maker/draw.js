@@ -43,6 +43,10 @@ const BADGES=[[1343,308,'M1',B],[1238,2814,'M1',B],[1157,540,'M2',R],[610,2074,'
 // ---------- drawing ----------
 const ctx=document.createElement('canvas').getContext('2d');
 let st;
+// The language setting: 'both' is English first, 'both-ar' is Arabic first, 'en' and 'ar' show one language.
+const LANGS=['both','both-ar','en','ar'];
+const showEn=()=>st.lang!=='ar',showAr=()=>st.lang!=='en',two=()=>showEn()&&showAr();
+const arLeads=()=>st.lang==='ar'||st.lang==='both-ar'; // Arabic comes first, and the legend and prices run right to left
 const EN="'Fira Sans Condensed',sans-serif", AR="Cairo,'Fira Sans Condensed',sans-serif";
 const esc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;');
 // Arabic is wrapped in right-to-left marks so that mixed digits keep their order.
@@ -50,8 +54,8 @@ const rtl=t=>'\u2067'+t+'\u2069';
 const weight=(a,b,l)=>a?(b?800:l?500:600):(b?700:l?400:500);
 const wide=(t,f,b,a)=>{ctx.font=`${weight(a,b)} ${f}px ${a?AR:EN}`;return ctx.measureText(t).width};
 const text=(x,y,t,f,{b=0,l=0,a=0,at='start',c=K,x2=''}={})=>`<text x="${x}" y="${y}" font-family="${a?AR:EN}" font-weight="${weight(a,b,l)}" font-size="${f}" text-anchor="${at}" fill="${c}"${x2}>${a?rtl(esc(t)):esc(t)}</text>`;
-// The lines of a two-language label that the current setting shows.
-const pair=(en,ar)=>[...(st.lang!=='ar'?en.split('\n').map(t=>[t,0]):[]),...(st.lang!=='en'?ar.split('\n').map(t=>[t,1]):[])];
+// The lines of a two-language label that the current setting shows, in its order.
+const pair=(en,ar)=>{const e=showEn()?en.split('\n').map(t=>[t,0]):[],a=showAr()?ar.split('\n').map(t=>[t,1]):[];return arLeads()?[...a,...e]:[...e,...a]};
 // A stack of lines, centred on cy.
 const stack=(x,cy,ls,f,lh,o)=>ls.map(([t,a],i)=>text(x,cy-ls.length*lh/2+(i+.5)*lh+f*.34,t,f,{...o,a})).join('');
 const logo=(k,x,cy,s=34)=>`<g transform="translate(${x} ${cy-s/2})"><rect width="${s}" height="${s}" rx="6" fill="${K}"/><g transform="translate(${s/8} ${s/8}) scale(${s/32})">${GLYPH[k]}</g></g>`;
@@ -74,31 +78,33 @@ const landmark=({at:[x,y],icon:i,en,ar,side:p})=>{
   if(p==='b'){const h=49+ls.length*20;return brown(I[i],x-23,y-h/2)+stack(x,y-h/2+49+ls.length*10,ls,17,20,{...o,at:'middle'})}
   return brown(I[i],x,y-23)+stack(x+55,y,ls,17,20,o);
 };
-const head=(x,y,w,en,ar,f=32)=>{const n=pair(en,ar);return n.map(([t,a])=>text(a&&n.length>1?x+w:x,y,t,f,{b:1,a,at:a&&n.length>1?'end':'start'})).join('')+`<path d="M${x} ${y+23}H${x+w}" stroke="${K}" stroke-width="5"/>`};
+// English sits on the left and Arabic on the right, where each is read first. With Arabic first, the English is smaller.
+const head=(x,y,w,en,ar,f=32)=>pair(en,ar).map(([t,a])=>text(a?x+w:x,y,t,!a&&arLeads()?f*.8:f,{b:1,a,at:a?'end':'start'})).join('')+`<path d="M${x} ${y+23}H${x+w}" stroke="${K}" stroke-width="5"/>`;
 
 const{M1,M2,M3}=METRO.lines,count={M1:M1.length,M2:M2.length,M3:new Set([...M3.trunk,...M3.north,...M3.south]).size};
 const legend=()=>{
-  const x=70;let y=2246,o=head(x,y,720,'Lines','الخطوط',34);y+=72;
+  const x=70,w=720,r=arLeads(),side={at:r?'end':'start'};let y=2246,o=head(x,y,w,'Lines','الخطوط',34);y+=72;
   for(const[n,c,en,ar,k]of[['M1',B,'Helwan – New El Marg','حلوان – المرج الجديدة',count.M1],['M2',R,'El Mounib – Shubra El Kheima','المنيب – شبرا الخيمة',count.M2],['M3',G,'Adly Mansour – Rod El Farag Corridor / Cairo University','عدلي منصور – محور روض الفرج / جامعة القاهرة',count.M3]]){
-    o+=badge(x+36,y,n,c,72,54,34)+stack(x+92,y,pair(en,ar),21,27)+stack(x+720,y,pair(k+' stations',k+' محطة'),20,26,{at:'end'});y+=76}
+    o+=badge(r?x+w-36:x+36,y,n,c,72,54,34)+stack(r?x+w-92:x+92,y,pair(en,ar),21,27,side)+stack(r?x:x+w,y,pair(k+' stations',k+' محطة'),20,26,{at:r?'start':'end'});y+=76}
   const it=[['Interchange','محطة تبادلية',(a,b)=>`<circle cx="${a+23}" cy="${b}" r="15" fill="#fff" stroke="${K}" stroke-width="6"/>`],['Station','محطة',(a,b)=>`<rect x="${a}" y="${b-9.5}" width="46" height="19" fill="${B}"/><rect x="${a+17.5}" y="${b-5.5}" width="11" height="11" rx="2" fill="#fff"/>`]];
   if(st.train)it.push(['Train station','محطة قطار',(a,b)=>logo('train',a+6,b)]);
   if(st.toilet)it.push(['Toilet (where known)','دورة مياه (حسب المتاح)',(a,b)=>logo('toilet',a+6,b)]);
   if(st.pass)it.push(['Pass office','مكتب اشتراكات',(a,b)=>logo('pass',a+6,b)]);
   if(st.marks)it.push(['Landmark','معلم',(a,b)=>brown(I.mus,a,b-23)]);
   if(st.links)it.push(['Monorail or LRT link','مونوريل أو قطار خفيف',(a,b)=>rail(`M${a} ${b}H${a+46}`)]);
-  y+=14;it.forEach(([en,ar,d],i)=>{const a=x+(i%2)*372,b=y+Math.floor(i/2)*66;o+=d(a,b)+stack(a+62,b,pair(en,ar),21,26)});
+  y+=14;it.forEach(([en,ar,d],i)=>{const c=(i%2)*372,a=r?x+w-46-c:x+c,b=y+Math.floor(i/2)*66;o+=d(a,b)+stack(r?a-16:a+62,b,pair(en,ar),21,26,side)});
   return o;
 };
 const prices=()=>{
-  const x=1580,w=470;let y=1515,o=head(x,y,w,'Single ticket','التذكرة');y+=78;
-  const row=(en,ar,p)=>{const m=st.lang==='ar'?[`${p} جنيه`,1]:[`EGP ${p}`,0];o+=stack(x,y,pair(en,ar),27,34)+text(x+w,y+13,m[0],38,{b:1,a:m[1],at:'end'});y+=93};
+  const x=1580,w=470,r=arLeads();let y=1515,o=head(x,y,w,'Single ticket','التذكرة');y+=78;
+  const row=(en,ar,p)=>{const m=r?[`${p} جنيه`,1]:[`EGP ${p}`,0];o+=stack(r?x+w:x,y,pair(en,ar),27,34,{at:r?'end':'start'})+text(r?x:x+w,y+13,m[0],38,{b:1,a:m[1],at:r?'start':'end'});y+=93};
   const zone={1:['1 zone','منطقة واحدة'],2:['2 zones','منطقتان'],4:['3 or 4 zones','3 أو 4 مناطق'],6:['5 or 6 zones','5 أو 6 مناطق']};
   for(const t of METRO.tickets)row(`Up to ${t.upTo} stations`,`حتى ${t.upTo} ${t.upTo<11?'محطات':'محطة'}`,t.public);
   y+=30;o+=head(x,y,w,'Monthly pass','الاشتراك الشهري');y+=78;
   for(const p of METRO.passes.prices)row(...zone[p.zones],p.public);
-  if(st.lang!=='ar')for(const t of['Zones set the price of a pass. Count every','zone you ride through, including the first.','Single tickets go by number of stations.']){o+=text(x,y,t,25,{l:1});y+=35}
-  if(st.lang!=='en'){y+=14;for(const t of['المناطق تحدد سعر الاشتراك: احسب كل منطقة','تمر بها، بما فيها منطقة الركوب.','أما التذكرة فتُحسب بعدد المحطات.']){o+=text(x+w,y,t,22,{a:1,l:1,at:'end'});y+=38}}
+  const say=[()=>{for(const t of['Zones set the price of a pass. Count every','zone you ride through, including the first.','Single tickets go by number of stations.']){o+=text(x,y,t,25,{l:1});y+=35}},
+    ()=>{for(const t of['المناطق تحدد سعر الاشتراك: احسب كل منطقة','تمر بها، بما فيها منطقة الركوب.','أما التذكرة فتُحسب بعدد المحطات.']){o+=text(x+w,y,t,22,{a:1,l:1,at:'end'});y+=38}}];
+  if(!r)say[0]();if(showAr()){if(!r||!showEn())y+=14;say[1]()}if(r&&showEn()){y+=6;say[0]()}
   return o;
 };
 const draw=()=>{
@@ -109,17 +115,18 @@ const draw=()=>{
   o+=`<g fill="none" stroke-width="19" stroke-linejoin="round" stroke-linecap="round">${LINES.map(([c,d])=>`<path stroke="${c}" d="${d}"/>`).join('')}</g>`;
   o+=`<rect width="${W}" height="158" fill="#12284c"/><rect y="158" width="${W}" height="12" fill="${R}"/>`;
   const sub=st.zones?['Network map with fare zones','خريطة الشبكة ومناطق الاشتراك']:['Network map','خريطة الشبكة'];
-  if(st.lang!=='ar')o+=text(70,107,'Cairo Metro',84,{b:1,c:'#fff'});
-  if(st.lang!=='en')o+=text(W-70,106,'مترو القاهرة',76,{b:1,a:1,at:'end',c:'#fff'});
-  o+=stack(st.lang==='both'?W/2:st.lang==='ar'?70:W-70,79,pair(...sub),27,37,{c:'#fff',at:st.lang==='both'?'middle':st.lang==='ar'?'start':'end'});
+  const lead=st.lang==='both-ar'; // the title that comes first is clearly the larger one
+  if(showEn())o+=text(70,lead?99:107,'Cairo Metro',lead?58:84,{b:1,c:'#fff'});
+  if(showAr())o+=text(W-70,lead?109:106,'مترو القاهرة',lead?88:76,{b:1,a:1,at:'end',c:'#fff'});
+  o+=stack(two()?W/2:arLeads()?70:W-70,79,pair(...sub),27,37,{c:'#fff',at:two()?'middle':arLeads()?'start':'end'});
   o+=`<path d="M92 217L112 271L92 259L72 271Z" fill="${K}"/>`+stack(128,245,pair('North','شمال'),24,28,{b:1});
   if(st.zones)for(const[n,[x,y]]of Object.entries(METRO.zoneNumbers))o+=text(x,y+51,n,60,{b:1,c:'#5b6168'})+stack(x+wide(String(n),60,1,0)+12,y+30,pair('Zone','منطقة'),18,22,{c:'#5b6168'});
-  if(st.nile)for(const[x,y]of[[805,1010],[1060,2790]]){const t=pair('Nile','نهر النيل');o+=`<g transform="translate(${x} ${y}) rotate(-90)">${t.length>1?text(-8,10,'Nile',28,{b:1,at:'end',c:'#0a5680'})+text(8,10,'نهر النيل',26,{a:1,c:'#0a5680'}):text(0,10,t[0][0],28,{b:1,a:t[0][1],at:'middle',c:'#0a5680'})}</g>`}
-  if(st.links){o+=stack(1812,1238,[pair('East Nile Monorail','مونوريل شرق النيل')[0]],18,21,{c:'#41474d'});if(st.lang==='both')o+=text(1960,1244,'مونوريل شرق النيل',17,{a:1,c:'#41474d'});o+=stack(2055,240,pair('LRT to New Capital','القطار الكهربائي الخفيف'),18,23,{at:'end',c:'#41474d'})}
+  if(st.nile)for(const[x,y]of[[805,1010],[1060,2790]]){const t=pair('Nile','نهر النيل');o+=`<g transform="translate(${x} ${y}) rotate(-90)">${t.length>1?t.map(([s,a],i)=>text(i?8:-8,10,s,a?26:28,{b:!a||!i&&arLeads(),a,at:i?'start':'end',c:'#0a5680'})).join(''):text(0,10,t[0][0],28,{b:1,a:t[0][1],at:'middle',c:'#0a5680'})}</g>`}
+  if(st.links){const m=pair('East Nile Monorail','مونوريل شرق النيل');o+=stack(1812,1238,[m[0]],18,21,{c:'#41474d'});if(m[1])o+=text(arLeads()?1826+wide(m[0][0],18,0,1):1960,1244,m[1][0],arLeads()?18:17,{a:m[1][1],c:'#41474d'});o+=stack(2055,240,pair('LRT to New Capital','القطار الكهربائي الخفيف'),18,23,{at:'end',c:'#41474d'})}
   if(st.marks)o+=METRO.landmarks.map(landmark).join('');
   o+=METRO.stations.map(station).join('')+BADGES.map(b=>badge(...b)).join('');
   if(st.legend)o+=legend();if(st.prices)o+=prices();
-  const a=st.lang==='ar',note=[a?'خريطة غير رسمية وليست بمقياس رسم.'+(st.prices?` أسعار الجمهور حتى ${METRO.checked.ar}.`:''):'Unofficial schematic, not to scale.'+(st.prices?` Public fares as of ${METRO.checked.en}.`:'')];
+  const a=arLeads(),note=[a?'خريطة غير رسمية وليست بمقياس رسم.'+(st.prices?` أسعار الجمهور حتى ${METRO.checked.ar}.`:''):'Unofficial schematic, not to scale.'+(st.prices?` Public fares as of ${METRO.checked.en}.`:'')];
   if(st.toilet)note.push(a?'دورات المياه: فقط ما ذكره مصدر رسمي، والباقي غير معروف.':'Toilets: only stations named by an official source. Others are unknown.');
   if(st.pass)note.push(a?'مكاتب الاشتراك ربع السنوي، من موقع مترو القاهرة.':'Pass offices: 3-month passes, from cairometro.gov.eg.');
   note.forEach((t,i)=>o+=text(a?2050:1580,2908+i*24-(note.length-1)*12,t,17,{l:1,c:'#4b5157',a:a?1:0,at:a?'end':'start'}));
@@ -128,7 +135,7 @@ const draw=()=>{
 const full=(size='')=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}"${size}><style>${FONT_CSS}</style>${draw()}</svg>`;
 
 
-const settings=(d={})=>{const o={...Object.fromEntries(LAYERS.map(l=>[l[0],!!l[4]])),lang:'both'};for(const k in o)if(k==='lang'?['both','ar','en'].includes(d?.[k]):typeof d?.[k]==='boolean')o[k]=d[k];return o};
+const settings=(d={})=>{const o={...Object.fromEntries(LAYERS.map(l=>[l[0],!!l[4]])),lang:'both'};for(const k in o)if(k==='lang'?LANGS.includes(d?.[k]):typeof d?.[k]==='boolean')o[k]=d[k];return o};
 if(!document.getElementById('map-fonts'))document.head.append(Object.assign(document.createElement('style'),{id:'map-fonts',textContent:FONT_CSS}));
 const ready=Promise.all([400,500,700].map(w=>document.fonts.load(w+' 20px "Fira Sans Condensed"','A')).concat([500,600,800].flatMap(w=>['م','5'].map(t=>document.fonts.load(w+' 20px Cairo',t))))).catch(()=>{});
 return{W,H,LAYERS,settings,ready,logo,draw:s=>{st=s;return draw()},file:(s,k=1)=>{st=s;return full(` width="${W*k}" height="${H*k}"`)}};

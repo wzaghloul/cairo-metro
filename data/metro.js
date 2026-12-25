@@ -111,7 +111,7 @@ const METRO = {
     // Line 2
     { en: 'El Mounib', ar: 'المنيب', zone: 3, at: [575, 2035], geo: [29.9812, 31.2120], label: 'l', shift: [-12, 16], kind: 'end', words: 'moneeb' },
     { en: 'Sakiat Mekky', ar: 'ساقية مكي', zone: 3, at: [510, 1970], geo: [29.9955, 31.2086], label: 'l', shift: [-8, 18] },
-    { en: 'Omm El Masryeen', ar: 'أم المصريين', zone: 3, at: [445, 1905], geo: [30.0051, 31.2080], label: 'l', shift: [-8, 16], words: 'giza suburbs ضواحي الجيزة' },
+    { en: 'Omm El Masryeen', ar: 'أم المصريين', zone: 3, at: [445, 1905], geo: [30.0051, 31.2080], label: 'l', shift: [-12, 18], words: 'giza suburbs ضواحي الجيزة' },
     { en: 'Giza', ar: 'الجيزة', zone: 3, at: [400, 1830], geo: [30.0106, 31.2071], label: 'l', words: 'pyramids haram grand egyptian museum gem الهرم الأهرامات المتحف الكبير' },
     { en: 'Faisal', ar: 'فيصل', zone: 3, at: [400, 1765], geo: [30.0173, 31.2041], label: 'l' },
     { en: 'Cairo University', ar: 'جامعة القاهرة', zone: 3, at: [400, 1700], geo: [30.0255, 31.2013], label: 'l', shift: [-12, 16], kind: 'change' },

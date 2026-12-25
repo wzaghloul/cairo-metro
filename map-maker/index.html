@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Cairo Metro map maker</title>
-<meta name="claude:search" content="A map maker for the Cairo Metro. Switch fare zones, landmarks, the Nile, prices and each kind of logo (train station, toilet, pass office) on or off, choose Arabic, English or both, then save the map as a PNG or SVG. Navy and red page with a zoomable U-Bahn style map. Also called a metro map generator or custom transit map tool.">
+<meta name="claude:search" content="A map maker for the Cairo Metro. Switch fare zones, landmarks, the Nile, prices and each kind of logo (train station, toilet, pass office) on or off, choose English first, Arabic first or a single language, then save the map as a PNG or SVG. Navy and red page with a zoomable U-Bahn style map. Also called a metro map generator or custom transit map tool.">
 <script src="../data/metro.js"></script>
 <script src="fonts.js"></script>
 <script src="draw.js"></script>
@@ -54,10 +54,11 @@ legend{padding:0 0 6px;font-size:19px;font-weight:700}
     <fieldset><legend>Start from</legend><div class="row"><button type="button" data-preset="std">Standard</button><button type="button" data-preset="all">Everything</button><button type="button" data-preset="min">Lines only</button></div></fieldset>
     <fieldset><legend>Logos</legend><div id="g-logos"></div><p class="hint">Toilets: only stations that an official source names. No logo means unknown, not “no toilet”.</p></fieldset>
     <fieldset><legend>Map</legend><div id="g-map"></div></fieldset>
-    <fieldset><legend>Station names</legend><div class="row">
-      <label><input type="radio" name="lang" id="n-both" value="both">Both</label>
-      <label><input type="radio" name="lang" id="n-ar" value="ar"><span lang="ar">العربية</span></label>
-      <label><input type="radio" name="lang" id="n-en" value="en">English</label></div></fieldset>
+    <fieldset><legend>Language</legend><div class="row">
+      <label><input type="radio" name="lang" id="n-both" value="both">English first</label>
+      <label><input type="radio" name="lang" id="n-both-ar" value="both-ar">Arabic first</label>
+      <label><input type="radio" name="lang" id="n-en" value="en">English only</label>
+      <label><input type="radio" name="lang" id="n-ar" value="ar">Arabic only</label></div><p class="hint">For all text on the map: title, station names, legend and prices.</p></fieldset>
     <fieldset><legend>Save this map</legend><div class="row"><button type="button" class="go" id="png">Save PNG</button><button type="button" id="svg">Save SVG</button></div><p class="hint" id="msg" aria-live="polite">PNG for sharing, SVG for large prints and editing.</p></fieldset>
   </form>
   <section class="view" aria-label="Map preview"><div class="bar"><span id="pct"></span><button type="button" id="out" aria-label="Zoom out">−</button><button type="button" id="in" aria-label="Zoom in">+</button><button type="button" id="fit">Fit</button></div><div id="map" tabindex="0"></div></section>
