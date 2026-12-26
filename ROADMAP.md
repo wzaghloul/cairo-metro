@@ -1,6 +1,6 @@
 # Roadmap
 
-Planned pages and open data questions for the Cairo Metro website. Last updated 23 December 2026.
+Planned pages and open data questions for the Cairo Metro website. Last updated 26 December 2026.
 
 ## Pages
 
@@ -66,6 +66,11 @@ From the operator's Line 1 and Line 2 pages, read on 23 December 2026.
 - When does the metro close? The [passenger page](https://cairometro.gov.eg/ar/passengers/1) says midnight, but the Line 1 page says 1:00 am
 - What are the first and last trains and the end-to-end time on Line 3?
 - Bab El Shaaria to Boulak El Dakrour: the official planner charges for 10 stations on the direct train, although 9 is possible with two changes. In 23 other trips it used the shortest route
+
+- Monorail and LRT: does the first station count towards the fare, as on the metro? Is a change at Badr free?
+- LRT: are there reduced tickets for riders over 60, riders with a disability, and the military and police? How many trips does the monthly pass allow?
+- LRT: do trains run to Nativity Cathedral and Strategic Command every day, and is a change needed at Arts and Culture City?
+- When does the shared ticket for the metro, monorail and LRT start? The tunnels authority announced it in October 2026. It would change the prices in the planner
 
 ## Toilets
 

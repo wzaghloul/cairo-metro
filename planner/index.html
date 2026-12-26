@@ -10,34 +10,23 @@
 <link rel="stylesheet" href="../site/site.css">
 <script src="../site/site.js"></script>
 <script src="../data/metro.js"></script>
+<script src="../site/stations.js"></script>
 </head>
 <body>
 <style>
 .top{margin-bottom:16px}
 .top p{margin:6px 0 0;font-size:22px;font-weight:600;line-height:1.2}
 .form{display:grid;grid-template-columns:minmax(0,1fr) 52px;gap:10px;align-items:center}
-.box{position:relative;grid-column:1}
-.box label{position:absolute;inset-inline-start:14px;top:8px;font-size:14px;font-weight:600;color:var(--soft);pointer-events:none}
-.box input{width:100%;height:62px;padding:22px 14px 4px;border:2px solid light-dark(#fff,#7f93b5);border-radius:8px;background:var(--field);color:var(--ink);font-size:20px;font-weight:600}
+.form .box{grid-column:1}
 #swap{grid-column:2;grid-row:1/3;height:62px;border:0;border-radius:8px;background:#fff;color:#12284c;cursor:pointer;display:grid;place-items:center}
-[role=listbox]{position:absolute;z-index:5;left:0;right:0;top:66px;margin:0;padding:4px;list-style:none;background:var(--field);color:var(--ink);border:2px solid #161616;border-radius:8px;max-height:316px;overflow-y:auto;box-shadow:0 10px 24px #0004}
-[role=listbox][hidden]{display:none}
-[role=option]{display:flex;align-items:center;gap:10px;min-height:48px;padding:5px 10px;border-radius:5px;cursor:pointer;line-height:1.2}
-[role=option][aria-selected=true]{background:var(--pick)}
-[role=option] .n{flex:1}
-[role=option] small{display:block;font-size:14px;color:var(--soft)}
-.none{padding:12px 10px;color:var(--soft)}
-.here{border-bottom:2px solid var(--line);border-radius:5px 5px 0 0!important;font-weight:600}.here svg{flex:none;color:var(--link)}
-#where{margin:10px 0 0;font-size:16px;font-weight:500}#where:empty{display:none}
-.b{flex:none;display:inline-block;min-width:36px;padding:2px 6px;border-radius:5px;color:#fff;font-weight:700;font-size:16px;line-height:1.35;text-align:center}
 </style>
 <header>
 <script>SITE.bar()</script>
 <div class="in">
   <div class="top"><div><h1 data-t="title">Cairo Metro route planner</h1><p data-t="title2"><span lang="ar" dir="rtl">مخطط رحلات المترو</span></p></div></div>
   <div class="form">
-    <div class="box"><label for="from" data-t="from">From · من</label><input id="from" role="combobox" aria-expanded="false" aria-controls="from-l" aria-autocomplete="list" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Station or area" dir="auto"><ul id="from-l" role="listbox" aria-label="Start stations" hidden></ul></div>
-    <div class="box"><label for="to" data-t="to">To · إلى</label><input id="to" role="combobox" aria-expanded="false" aria-controls="to-l" aria-autocomplete="list" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Station or area" dir="auto"><ul id="to-l" role="listbox" aria-label="End stations" hidden></ul></div>
+    <div class="box" id="box-from"></div>
+    <div class="box" id="box-to"></div>
     <button id="swap" type="button" aria-label="Swap start and end"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 20V4M3 8l4-4 4 4M17 4v16M13 16l4 4 4-4"/></svg></button>
   </div>
   <p id="where" role="status"></p>
@@ -84,6 +73,7 @@ summary svg{flex:none}details[open] summary svg{transform:rotate(180deg)}
 .ask{display:grid;grid-template-columns:minmax(0,1fr) 92px;gap:12px;align-items:center;font-weight:600;line-height:1.3;padding-top:4px}
 .ask input{height:54px;width:100%;border:2px solid var(--ink);border-radius:8px;background:var(--field);color:var(--ink);font-size:24px;font-weight:700;text-align:center}
 .say{margin:18px 0 10px;font-size:23px;font-weight:700;line-height:1.2}
+.part{display:flex;align-items:center;gap:10px;margin:16px 0 6px;font-weight:600}
 .cost{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;font-size:17px}
 .cost i{display:block;height:30px;border-radius:4px;background:var(--line)}.cost .best{background:light-dark(#12284c,#8ec5ff)}
 .cost b{text-align:end}
@@ -114,21 +104,20 @@ summary svg{flex:none}details[open] summary svg{transform:rotate(180deg)}
 
 <script>
 {
-// Stations, zones and prices come from data/metro.js.
-const ST={},{M1:a1,M2:a2,M3:{trunk:a3,north:nb,south:sb}}=METRO.lines;
-for(const s of METRO.stations)ST[s.en]={en:s.en,ar:s.ar,geo:s.geo,z:s.zone,k:[s.words,s.mapAr].filter(Boolean).join(' '),ls:new Set()};
-[a1,a2,[...a3,...nb,...sb]].forEach((l,i)=>l.forEach(n=>ST[n].ls.add(i+1)));
-// Line 3 runs as two services that split at Kit Kat.
-const SV=[{l:1,s:a1},{l:2,s:a2},{l:3,s:[...a3,...nb]},{l:3,s:[...a3,...sb]}];
-const TRUNK=new Set(a3), names=Object.keys(ST);
-const LATE=new Set(METRO.zonesToConfirm);
+// Prices, times and lines come from data/metro.js. Stations, search and the two boxes come from site/stations.js.
+const{ST,names,search,nearest,nm,badge}=STATIONS,{M1:a1,M2:a2,M3:{trunk:a3,north:nb,south:sb}}=METRO.lines,{monorail:MR,lrt:LR}=METRO.rail;
+// Line 3 runs as two services that split at Kit Kat, and the LRT as two that meet at Badr. sys: which ticket a ride needs.
+const SV=[{l:'M1',s:a1},{l:'M2',s:a2},{l:'M3',s:[...a3,...nb]},{l:'M3',s:[...a3,...sb]},{l:'MR',s:[MR.from,...MR.stops.map(x=>x.name||x.en)]},...LR.services.map(s=>({l:'LRT',s}))]
+  .map(v=>({...v,sys:v.l==='MR'?'monorail':v.l==='LRT'?'lrt':'metro'}));
+const TRUNK=new Set(a3), LATE=new Set(METRO.zonesToConfirm);
 
 // Best route for each number of changes: fewest stops with exactly k rides + 1.
-const routes=(from,to)=>{
+const routes=(from,to,use=()=>true)=>{
   let layer=new Map([[from,{n:0,legs:[]}]]);const found=[];
   for(let k=0;k<4;k++){
     const next=new Map();
     for(const[st,r]of layer)SV.forEach((v,vi)=>{
+      if(!use(v))return;
       const i=v.s.indexOf(st);if(i<0)return;
       const last=r.legs[r.legs.length-1];if(last&&last.v===vi)return;
       v.s.forEach((d,j)=>{if(j===i)return;const n=r.n+Math.abs(i-j),o=next.get(d);if(!o||n<o.n)next.set(d,{n,legs:[...r.legs,{v:vi,i,j}]})});
@@ -140,7 +129,9 @@ const routes=(from,to)=>{
 };
 const legStops=g=>{const s=SV[g.v].s;return g.i<g.j?s.slice(g.i,g.j+1):s.slice(g.j,g.i+1).reverse()};
 const toward=g=>{const s=SV[g.v].s;if(g.i>g.j)return[s[0]];
-  if(g.v>=2&&TRUNK.has(s[g.j]))return['Rod El Farag Corridor','Cairo University'];return[s[s.length-1]]};
+  if(SV[g.v].l==='LRT'&&s.includes(LR.end))return[g.j<=s.indexOf(LR.end)?LR.end:s[s.length-1]]; // most trains end there
+
+  if(SV[g.v].l==='M3'&&TRUNK.has(s[g.j]))return['Rod El Farag Corridor','Cairo University'];return[s[s.length-1]]};
 const RIDER=['public','senior','disability','military']; // in the order of the saved setting
 const FARE=RIDER.map(r=>METRO.tickets.map(t=>t[r])),CUT=METRO.tickets.map(t=>t.upTo);
 const band=n=>{const i=CUT.findIndex(c=>n<=c);return i<0?CUT.length-1:i};
@@ -150,33 +141,48 @@ const fare=(n,w)=>FARE[w][band(n+1)];
 const ticket=(rs,w)=>fare(rs[rs.length-1].n,w);
 // Riders with a disability have no monthly pass, only a 3-month one.
 const TRIPS=METRO.passes.tripsPerMonth,passFor=(z,w)=>({p:(METRO.passes.prices.find(x=>z<=x.zones)||METRO.passes.prices.at(-1))[RIDER[w]],m:METRO.passes.months[RIDER[w]]});
-// Estimated minutes for a route: riding, plus each change.
-const minutes=r=>Math.round(r.legs.reduce((t,g)=>t+Math.abs(g.i-g.j)*METRO.times.perStop['M'+SV[g.v].l],0)+(r.legs.length-1)*METRO.times.change);
+// Estimated minutes for a route: riding, plus each change. Changing to another system also means a new ticket and new gates.
+const minutes=r=>Math.round(r.legs.reduce((t,g,i)=>t+Math.abs(g.i-g.j)*METRO.times.perStop[SV[g.v].l]+(i?SV[r.legs[i-1].v].sys===SV[g.v].sys?METRO.times.change:METRO.times.systemChange:0),0));
+// The tickets a route needs: one for each stretch on the metro, the monorail or the LRT.
+const parts=(r,w)=>{
+  const out=[];
+  for(const g of r.legs){const sys=SV[g.v].sys,p=out[out.length-1],a=SV[g.v].s[g.i],b=SV[g.v].s[g.j],n=Math.abs(g.i-g.j);if(p&&p.sys===sys){p.to=b;p.n+=n;p.legs.push(g)}else out.push({sys,from:a,to:b,n,legs:[g]})}
+  for(const p of out){
+    if(p.sys==='metro'){p.short=routes(p.from,p.to,v=>v.sys==='metro').at(-1).n;p.f=fare(p.short,w);
+      p.zs=[...new Set(p.legs.flatMap(g=>legStops(g).map(x=>ST[x].z)))];p.ps=passFor(p.zs.length,w)}
+    else{const R=METRO.rail[p.sys],t=R.tickets.find(t=>p.n+1<=t.upTo)||R.tickets.at(-1);p.f=t[RIDER[w]]??t.public;p.full=!!w&&t[RIDER[w]]===undefined;
+      p.ps={p:(R.passes.prices.find(t=>p.n+1<=t.upTo)||R.passes.prices.at(-1)).public,trips:R.passes.trips,months:R.passes.months}}
+  }
+  return out;
+};
+const price=(r,w)=>parts(r,w).reduce((t,p)=>t+p.f,0);
+// What one part of the trip costs in a month of n trips with a pass.
+const passMonth=(p,n)=>{
+  if(p.sys==='metro')return p.ps.p/p.ps.m+Math.max(0,n-TRIPS)*p.f;
+  const{p:cost,trips,months}=p.ps;
+  return months>1?cost*Math.max(1/months,n/trips):cost+Math.max(0,n-trips)*p.f; // the monorail pass lasts two months, or until its trips run out
+};
+// The route with the fewest changes, then any other that beats it on stops, price or time.
+const options=(from,to,w)=>{
+  // Going a longer way round by LRT can be much cheaper than the monorail, so trips that cross from the metro at either end are tried too.
+  const metro=v=>v.sys==='metro',rail=v=>v.sys!=='metro',join=(a,b)=>a&&b?[{n:a.n+b.n,legs:[...a.legs,...b.legs]}]:[];
+  const via=[MR.from,LR.from].filter(x=>x!==from&&x!==to).flatMap(x=>[...join(routes(from,x,metro)[0],routes(x,to,rail)[0]),...join(routes(from,x,rail)[0],routes(x,to,metro)[0])]);
+  const all=[...routes(from,to),...['monorail','lrt'].flatMap(x=>routes(from,to,v=>v.sys!==x)),...via],out=[],seen=new Set();
+  for(const r of all){
+    const k=r.legs.map(g=>[g.v,g.i,g.j]).join('|');if(seen.has(k))continue;seen.add(k);
+    const o={r,n:r.n,ch:r.legs.length-1,f:price(r,w),t:minutes(r)};
+    if(!out.length||!out.some(p=>p.n<=o.n&&p.f<=o.f&&p.t<=o.t&&p.ch<=o.ch))out.push(o);
+  }
+  return out.filter((o,i)=>!i||!out.some(p=>p!==o&&p.n<=o.n&&p.f<=o.f&&p.t<=o.t&&p.ch<=o.ch));
+};
 // What a pass saves over tickets, across the months it lasts. Trips past the limit need tickets either way.
 const saving=(n,f,ps)=>Math.min(n,TRIPS)*ps.m*f-ps.p;
 
-// Search
-const norm=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f\u064b-\u0655\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[^a-z0-9\u0621-\u064a ]+/g,' ').replace(/\s+/g,' ').trim();
-const bare=t=>norm(t).split(' ').filter(w=>!/^(el|al|ال)$/.test(w)).map(w=>w.replace(/^ال(?=..)/,'')).join(' ');
-const IDX=names.map(n=>({n,en:bare(n),ar:bare(ST[n].ar),k:bare(ST[n].k)}));
-const dist=(a,b)=>{let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[b.length]};
-const score=(q,x)=>{
-  for(const t of[x.en,x.ar]){if(t===q)return 0;if(t.startsWith(q))return 1}
-  for(const t of[x.en,x.ar])if((' '+t).includes(' '+q))return 2;
-  if((' '+x.k).includes(' '+q))return 3;
-  for(const t of[x.en,x.ar])if(q.length>1&&t.includes(q))return 4;
-  if(q.length>=3)for(const t of[x.en,x.ar,...x.en.split(' '),...x.ar.split(' '),...x.k.split(' ')]){
-    if(t.length<3)continue;const d=Math.min(dist(q,t),dist(q,t.slice(0,q.length)));if(d<=(q.length>5?2:1))return 5+d}
-  return 99};
-const search=q=>{q=bare(q);if(!q)return names.slice().sort((a,b)=>nm(a).localeCompare(nm(b),state.lang));
-  return IDX.map(x=>[score(q,x),x.n]).filter(x=>x[0]<99).sort((a,b)=>a[0]-b[0]||a[1].length-b[1].length).slice(0,8).map(x=>x[1])};
-
-const $=i=>document.getElementById(i), esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
-const badge=l=>`<span class="b" style="background:var(--m${l})">M${l}</span>`;
+const $=i=>document.getElementById(i);
 const ar=t=>`<span lang="ar" dir="rtl">${t}</span>`, en=t=>`<span lang="en" dir="ltr">${t}</span>`;
 // Everything on the page comes in both languages. isAr() says which one leads; the other follows it.
 const isAr=()=>state.lang==='ar', pick2=(e,a)=>isAr()?a:e, second=(e,a)=>isAr()?en(e):ar(a);
-const nm=n=>n&&(isAr()?ST[n].ar:n), both=n=>`<span>${nm(n)}</span>${second(n,ST[n].ar)}`;
+const both=n=>`<span>${nm(n)}</span>${second(n,ST[n].ar)}`;
 const plural=(n,w)=>`${n} ${w}${n===1?'':'s'}`;
 // Arabic counting: one, two, 3 to 10, then 11 and up.
 const AR={stop:['محطة واحدة','محطتين','محطات','محطة'],min:['دقيقة واحدة','دقيقتين','دقائق','دقيقة'],change:['تغيير واحد','تغييرين','تغييرات','تغييرًا'],trip:['رحلة واحدة','رحلتين','رحلات','رحلة'],zone:['منطقة واحدة','منطقتين','مناطق','منطقة'],ticket:['تذكرة واحدة','تذكرتين','تذاكر','تذكرة']};
@@ -184,18 +190,16 @@ const arN=(n,w)=>n===0?(w==='change'?'بدون تغيير':`0 ${AR[w][3]}`):n<3?
 const arS=(n,w)=>n===2?AR[w][1].replace(/ين$/,'ان'):arN(n,w), num=(n,w)=>isAr()?arS(n,w):plural(n,w), egp=x=>isAr()?`${x} جنيه`:`EGP ${x}`;
 const TEXT={
   title:['Cairo Metro route planner','مخطط رحلات مترو القاهرة'],
-  from:['From · من','من · From'],to:['To · إلى','إلى · To'],who:['Who is travelling?','من المسافر؟'],
+  who:['Who is travelling?','من المسافر؟'],
   w0:['Public','الجمهور'],w1:['Over 60','فوق 60 سنة'],w3:['Military or police','القوات المسلحة والشرطة'],w2:['Disability','ذوو الهمم'],
   reg:['Regular trip?<small>See if a pass is worth buying<br>'+ar('هل الاشتراك أوفر؟')+'</small>','رحلة منتظمة؟<small>هل الاشتراك أوفر؟<br>'+en('See if a pass is worth buying')+'</small>'],
   ask:['One-way trips per month<small>40 is there and back on 20 days</small>','عدد الرحلات في الشهر (اتجاه واحد)<small>40 تعني ذهابًا وعودة لمدة 20 يومًا</small>'],
-  foot:[`Unofficial. Lines 1 to 3, with ticket and pass prices as of ${METRO.checked.en}. Tickets are priced by the number of stations on the shortest route, counting the one you start from. Travel times are estimates and leave out the wait for your first train.`,`موقع غير رسمي. يشمل الخطوط من 1 إلى 3، وأسعار التذاكر والاشتراكات حتى ${METRO.checked.ar}. تُحسب التذكرة بعدد محطات أقصر مسار، مع محطة الركوب. أوقات الرحلات تقديرية ولا تشمل انتظار القطار الأول.`]
+  foot:[`Unofficial. Covers metro Lines 1 to 3, the East Nile Monorail and the LRT, with ticket and pass prices as of ${METRO.checked.en}. Metro tickets are priced by the number of stations on the shortest route, counting the one you start from. Travel times are estimates and leave out the wait for your first train.`,`موقع غير رسمي. يشمل خطوط المترو من 1 إلى 3 ومونوريل شرق النيل والقطار الكهربائي الخفيف، وأسعار التذاكر والاشتراكات حتى ${METRO.checked.ar}. تُحسب تذكرة المترو بعدد محطات أقصر مسار، مع محطة الركوب. أوقات الرحلات تقديرية ولا تشمل انتظار القطار الأول.`]
 };
 const words=()=>{
   for(const e of document.querySelectorAll('[data-t]'))if(TEXT[e.dataset.t])e.innerHTML=TEXT[e.dataset.t][isAr()?1:0];
   document.querySelector('[data-t=title2]').innerHTML=second(TEXT.title[0],'مخطط رحلات المترو');
   $('swap').setAttribute('aria-label',pick2('Swap start and end','تبديل البداية والنهاية'));
-  $('from-l').setAttribute('aria-label',pick2('Start stations','محطات البداية'));$('to-l').setAttribute('aria-label',pick2('End stations','محطات النهاية'));
-  for(const i of['from','to'])$(i).placeholder=pick2('Station or area','محطة أو منطقة');
 };
 let state={lang:SITE.lang,from:'Maadi',to:'Heliopolis',who:0,alt:0,trips:'40',open:false,legs:[]};
 let trip=null;
@@ -204,8 +208,21 @@ try{const s=JSON.parse(localStorage.getItem('cairo-metro-trip'));if(s&&ST[s.from
 {const q=new URLSearchParams(location.search),f=q.get('from'),t=q.get('to');if(ST[f]&&ST[t]){state={...state,from:f,to:t};history.replaceState(null,'',location.pathname)}}
 
 const save=()=>{try{localStorage.setItem('cairo-metro-trip',JSON.stringify(state))}catch(e){}};
+const SYS={metro:['metro','المترو'],monorail:['monorail','المونوريل'],lrt:['LRT','القطار الخفيف']},sysName=x=>pick2(...SYS[x]);
+const listed=a=>a.length<2?a.join(''):a.slice(0,-1).join(pick2(', ','، '))+pick2(' and ',' و')+a.at(-1);
+// Trips that need more than a metro ticket: each part has its own ticket and its own pass, so each is judged alone.
+const judgeParts=()=>{
+  const n=/^\d+$/.test(state.trips)?+state.trips:0;
+  if(!n){$('verdict').innerHTML=`<p class="note">${pick2('Enter how many trips you make, for example 40.','اكتب عدد رحلاتك، مثلًا 40.')}</p>`;return}
+  const ps=trip.parts.map(p=>({...p,t:n*p.f,m:Math.round(passMonth(p,n))})),buy=ps.filter(p=>p.m<p.t),T=ps.reduce((a,p)=>a+p.t,0),best=ps.reduce((a,p)=>a+Math.min(p.t,p.m),0),mx=Math.max(...ps.flatMap(p=>[p.t,p.m]));
+  const say=buy.length?pick2(`Yes, buy the ${listed(buy.map(p=>sysName(p.sys)))} pass${buy.length>1?'es':''}. You save about ${egp(T-best)} a month.`,`نعم، اشترِ اشتراك ${listed(buy.map(p=>sysName(p.sys)))}. توفر حوالي ${egp(T-best)} في الشهر.`)
+    :pick2('No, stick with single tickets. No pass pays off for this many trips.','لا، التذاكر أوفر لك. لا يوفر أي اشتراك مع هذا العدد من الرحلات.');
+  const bar=(t,a,on)=>`<span>${t}</span><b>${egp(a)}</b><i class="${on?'best':''}" style="width:${Math.max(2,a/mx*100)}%"></i>`;
+  $('verdict').innerHTML=`<p class="say">${say}</p>${ps.map(p=>`<p class="part">${p.sys==='metro'?`<span class="b" style="background:var(--m)">${pick2('Metro','المترو')}</span>`:badge(p.sys==='lrt'?'LRT':'MR')}<span>${nm(p.from)} – ${nm(p.to)}</span></p><div class="cost">${bar(num(n,'ticket'),p.t,p.m>=p.t)}${bar(pick2('Pass, a month','الاشتراك في الشهر'),p.m,p.m<p.t)}</div>`).join('')}`;
+};
 const judge=()=>{
   save();if(!trip)return;
+  if(trip.parts)return judgeParts();
   const n=/^\d+$/.test(state.trips)?+state.trips:0,{f,ps}=trip;
   if(!n){$('verdict').innerHTML=`<p class="note">${pick2('Enter how many trips you make, for example 40.','اكتب عدد رحلاتك، مثلًا 40.')}</p>`;return}
   const N=n*ps.m,extra=Math.max(0,n-TRIPS)*ps.m,q=ps.m===3;
@@ -232,82 +249,46 @@ const draw=()=>{
   $('who').hidden=$('reg').hidden=!from||!to||from===to;
   if(!from||!to){$('sum').innerHTML=`<p class="msg">${pick2('Choose a start and an end station.','اختر محطة البداية ومحطة النهاية.')}</p>`;$('out').innerHTML='';return}
   if(from===to){$('sum').innerHTML=`<p class="msg">${pick2('You are already there. Pick two different stations.','أنت هناك بالفعل. اختر محطتين مختلفتين.')}</p>`;$('out').innerHTML='';return}
-  const rs=routes(from,to),r=rs[state.alt]||rs[0],ch=r.legs.length-1,f=ticket(rs,who),mins=minutes(r);
+  const os=options(from,to,who),now=os[state.alt]||os[0],{r,ch,f,t:mins}=now,ps=parts(r,who),mixed=ps.some(p=>p.sys!=='metro');
   const cell=(v,e,a)=>`<div><b>${v}</b><span>${pick2(e,a)}<br>${second(e,a)}</span></div>`,few=(n,w)=>n>2&&n%100>2&&n%100<11?AR[w][2]:w==='stop'?'محطة':w==='min'?'دقيقة':'تغيير';
-  $('sum').innerHTML=`<div class="sum">${cell(r.n,r.n===1?'stop':'stops',few(r.n,'stop'))}${cell(ch,ch===1?'change':'changes',few(ch,'change'))}${cell('<bdi dir="ltr">~'+mins+'</bdi>',mins===1?'minute':'minutes',few(mins,'min'))}${cell(f,'EGP ticket','جنيه للتذكرة')}</div>`;
+  $('sum').innerHTML=`<div class="sum">${cell(r.n,r.n===1?'stop':'stops',few(r.n,'stop'))}${cell(ch,ch===1?'change':'changes',few(ch,'change'))}${cell('<bdi dir="ltr">~'+mins+'</bdi>',mins===1?'minute':'minutes',few(mins,'min'))}${ps.length>1?cell(f,'EGP in all','جنيه إجمالًا'):cell(f,'EGP ticket','جنيه للتذكرة')}</div>`;
   // Stops between the two ends fold away behind a button. A single one is just shown.
   const list=(a,i)=>{const li=(x,h)=>`<li${h?' hidden':''}>${both(x)}</li>`,mid=a.slice(1,-1),fold=mid.length>1,on=state.legs.includes(i);
     return li(a[0])+(fold?`<li class="more"><button type="button" data-leg="${i}" aria-expanded="${on}"><span>${pick2(mid.length+' stops in between',arS(mid.length,'stop')+' بينهما')}</span><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9l7 7 7-7"/></svg></button></li>`:'')+mid.map(x=>li(x,fold&&!on)).join('')+li(a[a.length-1])};
   let h='';
+  if(ps.length>1)h+=`<p class="note">${pick2(`You need ${ps.length} separate tickets: `,`تحتاج إلى ${arN(ps.length,'ticket')} منفصلة: `).replace('تذكرتين منفصلة','تذكرتين منفصلتين')}${ps.map(p=>`${sysName(p.sys)} ${egp(p.f)}`).join(' + ')}.</p>`;
+  if(ps.some(p=>p.full))h+=`<p class="note">${pick2(`No reduced ${listed([...new Set(ps.filter(p=>p.full).map(p=>sysName(p.sys)))])} ticket was found for you, so this uses the full price. Ask at the ticket office.`,`لم نجد تذكرة مخفضة لفئتك في ${listed([...new Set(ps.filter(p=>p.full).map(p=>sysName(p.sys)))])}، لذلك حسبنا السعر الكامل. اسأل في شباك التذاكر.`)}</p>`;
+  if(r.legs.some(g=>legStops(g).some(x=>ST[x].trial)))h+=`<p class="note">${pick2('Nativity Cathedral and Strategic Command opened as a trial service. Check that trains go there before you travel.','تعمل محطتا كاتدرائية الميلاد والقيادة الاستراتيجية تشغيلًا تجريبيًا. تأكد من وصول القطارات إليهما قبل السفر.')}</p>`;
   // Said only where the number of stops shown would suggest another price.
-  if(f!==fare(r.n,who)){const c=rs[rs.length-1].n+1;h+=`<p class="note">${pick2(`Tickets are priced by the shortest route, which is ${plural(c,'station')} counting the one you start from. So this trip costs ${egp(f)} even on the longer route.`,`يُحسب سعر التذكرة على أقصر مسار، وهو ${arN(c,'stop')} مع محطة الركوب. لذلك تكلفة هذه الرحلة ${egp(f)} حتى على المسار الأطول.`)}</p>`}
+  if(!mixed&&f!==fare(r.n,who)){const c=ps[0].short+1;h+=`<p class="note">${pick2(`Tickets are priced by the shortest route, which is ${plural(c,'station')} counting the one you start from. So this trip costs ${egp(f)} even on the longer route.`,`يُحسب سعر التذكرة على أقصر مسار، وهو ${arN(c,'stop')} مع محطة الركوب. لذلك تكلفة هذه الرحلة ${egp(f)} حتى على المسار الأطول.`)}</p>`}
   r.legs.forEach((g,i)=>{
     const l=SV[g.v].l,s=legStops(g),t=toward(g);
-    if(i){const same=SV[r.legs[i-1].v].l===l,x=s[0],e=`Change at ${x}`,a=`غيّر في ${ST[x].ar}`;
-      h+=`<p class="chg">${pick2(`${e} ${same?'to the other Line 3 branch':'to Line '+l}`,`${a} ${same?'إلى الفرع الآخر من الخط 3':'إلى الخط '+l}`)} · ${second(e,a)}</p>`}
+    if(i){const was=SV[r.legs[i-1].v],same=was.l===l,x=s[0],e=`Change at ${x}`,a=`غيّر في ${ST[x].ar}`,[le,la]=l==='MR'?['the monorail','المونوريل']:l==='LRT'?['the LRT','القطار الخفيف']:['Line '+l[1],'الخط '+l[1]],new_=was.sys!==SV[g.v].sys;
+      const to=same&&l==='LRT'?[`to the train towards ${t[0]}. The Knowledge City branch runs only every 30 to 40 minutes`,`إلى القطار المتجه إلى ${ST[t[0]].ar}. قطارات فرع مدينة المعرفة كل 30 إلى 40 دقيقة فقط`]:same?['to the other Line 3 branch','إلى الفرع الآخر من الخط 3']:[`to ${le}${new_?', with a new ticket':''}`,`إلى ${la}${new_?' بتذكرة جديدة':''}`];
+      h+=`<p class="chg">${pick2(`${e} ${to[0]}`,`${a} ${to[1]}`)} · ${second(e,a)}</p>`}
     const te='Towards '+t.join(' or '),ta='اتجاه '+t.map(x=>ST[x].ar).join(' أو ');
-    h+=`<section class="ride" style="--c:var(--m${l})"><p class="dir">${badge(l)}<span>${pick2(te,ta)}<small>${num(s.length-1,'stop')} · ${second(te,ta)}</small></span></p><ol>${list(s,i)}</ol></section>`});
-  const o=state.alt?rs[0]:rs[1];
-  if(o){const oc=o.legs.length-1,d=o.n-r.n;h+=`<div class="alt">${d<0?pick2(`A route with ${plural(-d,'fewer stop')} needs ${plural(oc,'change')}: ${plural(o.n,'stop')} in all, about ${plural(minutes(o),'minute')}.`,`يوجد مسار أقصر بمقدار ${arN(-d,'stop')} لكنه يحتاج إلى ${arN(oc,'change')}، بإجمالي ${arN(o.n,'stop')} وحوالي ${arN(minutes(o),'min')}.`):pick2(`The route with the fewest changes has ${plural(oc,'change')} and ${plural(o.n,'stop')}, about ${plural(minutes(o),'minute')}.`,`المسار الأقل تغييرًا: ${arN(oc,'change')} و${arN(o.n,'stop')}، حوالي ${arN(minutes(o),'min')}.`)}<br><button type="button" id="alt">${pick2('Show that route','اعرض هذا المسار')}</button></div>`}
-  const zs=[];r.legs.forEach(g=>legStops(g).forEach(x=>{const z=ST[x].z;if(!zs.includes(z))zs.push(z)}));
+    h+=`<section class="ride" style="--c:var(--${l.toLowerCase()})"><p class="dir">${badge(l)}<span>${pick2(te,ta)}<small>${num(s.length-1,'stop')} · ${second(te,ta)}</small></span></p><ol>${list(s,i)}</ol></section>`});
+  // Other routes, each with what makes it worth a look.
+  h+=os.map((o,i)=>{if(o===now)return'';
+    const why=[o.ch<ch&&['Fewer changes','تغييرات أقل'],o.f<f&&['Cheaper','أرخص'],o.t<mins&&['Faster','أسرع'],o.n<r.n&&['Fewer stops','محطات أقل']].filter(Boolean).map(x=>pick2(...x)).join(pick2(', ','، ')).toLowerCase();
+    return `<div class="alt"><b>${why[0].toUpperCase()+why.slice(1)}</b><br>${num(o.ch,'change')} · ${num(o.n,'stop')} · <bdi>~${pick2(o.t+' min',arS(o.t,'min'))}</bdi> · ${egp(o.f)}<br><button type="button" data-alt="${i}">${pick2('Show that route','اعرض هذا المسار')}</button></div>`}).join('');
   const late=r.legs.some(g=>legStops(g).some(x=>LATE.has(x)));
-  trip={f,ps:passFor(zs.length,who)};
-  const z=zs.length,ps=trip.ps;
+  if(mixed){trip={parts:ps};$('zinfo').textContent=pick2('The metro, the monorail and the LRT each have their own pass. The monorail pass allows 60 trips in 60 days, so its cost is spread over the time it lasts you. No official trip limit was found for the LRT pass, so this assumes 60 a month.','لكل من المترو والمونوريل والقطار الخفيف اشتراك منفصل. يسمح اشتراك المونوريل بعدد 60 رحلة خلال 60 يومًا، لذلك نوزع سعره على مدة استخدامك له. لم نجد حدًا رسميًا لرحلات اشتراك القطار الخفيف، لذلك افترضنا 60 رحلة في الشهر.')
+    +(who?pick2(' Reduced monorail and LRT passes were not found, so this uses the full pass price.',' لم نجد اشتراكات مخفضة للمونوريل والقطار الخفيف لفئتك، لذلك استخدمنا السعر الكامل.'):'')}
+  else{const zs=ps[0].zs,z=zs.length,p0=ps[0].ps;trip={f,ps:p0};
   $('zinfo').textContent=pick2(
-    `${who===2?'There is no monthly pass for riders with a disability, so this uses the 3-month one. ':''}This route passes through ${plural(z,'zone')} (${zs.join(', ')}), so the pass is ${egp(ps.p)} for ${ps.m*30} days and up to ${ps.m*TRIPS} trips.${late?' Check the zones at a ticket office, as the operator’s page does not list the newest Line 3 stations yet.':''}`,
-    `${who===2?'لا يوجد اشتراك شهري لذوي الهمم، لذلك نستخدم اشتراك الثلاثة أشهر. ':''}يمر هذا المسار عبر ${arN(z,'zone')} (${zs.join('، ')})، لذلك سعر الاشتراك ${egp(ps.p)} لمدة ${ps.m*30} يومًا وبحد أقصى ${ps.m*TRIPS} رحلة.${late?' تأكد من المناطق في مكتب الاشتراكات، لأن موقع المترو لا يذكر أحدث محطات الخط الثالث بعد.':''}`);
+    `${who===2?'There is no monthly pass for riders with a disability, so this uses the 3-month one. ':''}This route passes through ${plural(z,'zone')} (${zs.join(', ')}), so the pass is ${egp(p0.p)} for ${p0.m*30} days and up to ${p0.m*TRIPS} trips.${late?' Check the zones at a ticket office, as the operator’s page does not list the newest Line 3 stations yet.':''}`,
+    `${who===2?'لا يوجد اشتراك شهري لذوي الهمم، لذلك نستخدم اشتراك الثلاثة أشهر. ':''}يمر هذا المسار عبر ${arN(z,'zone')} (${zs.join('، ')})، لذلك سعر الاشتراك ${egp(p0.p)} لمدة ${p0.m*30} يومًا وبحد أقصى ${p0.m*TRIPS} رحلة.${late?' تأكد من المناطق في مكتب الاشتراكات، لأن موقع المترو لا يذكر أحدث محطات الخط الثالث بعد.':''}`);}
   judge();
   $('out').innerHTML=h;
-  if($('alt'))$('alt').onclick=()=>{state.alt=state.alt?0:1;state.legs=[];draw();scrollTo(0,0)};
 };
 
-// The first choice for the start. The browser asks for permission only when someone picks it.
-const HERE='#here',canLocate=isSecureContext&&'geolocation' in navigator;
-let where=null,asked=0; // what the line under the boxes says, as [English, Arabic]
-const tell=w=>{where=w;$('where').textContent=w?pick2(...w):''};
-// Kilometres in a straight line, close enough across one city
-const km=([a,b],[c,d])=>Math.hypot((a-c)*111.2,(b-d)*96.2);
-const nearest=p=>names.map(n=>({n,km:km(p,ST[n].geo)})).sort((a,b)=>a.km-b.km)[0];
-const far=x=>x<1?[`${Math.max(50,Math.round(x*20)*50)} m`,`${Math.max(50,Math.round(x*20)*50)} متر`]:[`${x.toFixed(1)} km`,`${x.toFixed(1)} كم`];
-const locate=done=>{
-  const me=++asked;tell(['Finding your location…','جارٍ تحديد موقعك…']);
-  navigator.geolocation.getCurrentPosition(({coords:c})=>{
-    if(me!==asked)return; // another station was chosen in the meantime
-    const s=nearest([c.latitude,c.longitude]),[e,a]=far(s.km);
-    if(s.km>25)return tell([`You are too far from the metro. The nearest station is ${s.n}, ${e} away.`,`أنت بعيد عن المترو. أقرب محطة هي ${ST[s.n].ar}، على بُعد ${a}.`]);
-    done(s.n);
-    const rough=c.accuracy>800?[' Your location is only approximate, so check that this is right.',' موقعك تقريبي، لذلك تأكد من المحطة.']:['',''];
-    tell([`${s.n} is the nearest station, about ${e} away in a straight line.${rough[0]}`,`${ST[s.n].ar} هي أقرب محطة، على بُعد ${a} تقريبًا في خط مستقيم.${rough[1]}`]);
-  },x=>{if(me===asked)tell(x.code===1?['Location is blocked for this site. Type a station instead, or allow it in your browser settings.','الموقع محظور لهذه الصفحة. اكتب اسم المحطة، أو اسمح به من إعدادات المتصفح.']
-    :['Your location could not be found. Type a station instead.','تعذر تحديد موقعك. اكتب اسم المحطة.'])},{enableHighAccuracy:true,timeout:15000,maximumAge:60000});
-};
-const combo=id=>{
-  const inp=$(id),ul=$(id+'-l');let items=[],at=-1;
-  const close=()=>{ul.hidden=true;inp.setAttribute('aria-expanded','false');inp.removeAttribute('aria-activedescendant');at=-1};
-  const mark=()=>{[...ul.children].forEach((e,i)=>e.setAttribute('aria-selected',i===at));const e=ul.children[at];
-    if(e&&items.length){inp.setAttribute('aria-activedescendant',e.id);if(e.offsetTop<ul.scrollTop)ul.scrollTop=e.offsetTop;else if(e.offsetTop+e.offsetHeight>ul.scrollTop+ul.clientHeight)ul.scrollTop=e.offsetTop+e.offsetHeight-ul.clientHeight}};
-  const row=(n,i)=>n===HERE?`<li role="option" class="here" id="${id}-o${i}" data-n="${n}"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg><span class="n">${pick2('Use current location','استخدم موقعي الحالي')}<small>${second('Use current location','استخدم موقعي الحالي')}</small></span></li>`:`<li role="option" id="${id}-o${i}" data-n="${n}"><span class="n">${nm(n)}<small>${second(n,ST[n].ar)}</small></span>${[...ST[n].ls].sort().map(badge).join('')}</li>`;
-  const open=q=>{const found=search(q),first=id==='from'&&canLocate?1:0;items=first?[HERE,...found]:found;at=found.length&&q?first:-1; // Enter still picks the best match
-    ul.innerHTML=items.map(row).join('')+(found.length?'':`<li class="none">${pick2(`No station matches “${esc(q)}”. Try another spelling, or Arabic.`,`لا توجد محطة باسم «${esc(q)}». جرّب كتابة أخرى أو بالإنجليزية.`)}</li>`);
-    ul.hidden=false;ul.scrollTop=0;inp.setAttribute('aria-expanded','true');mark()};
-  const pick=n=>{if(n===HERE){close();return locate(pick)}if(id==='from'){asked++;tell(null)}state[id]=n;state.alt=0;state.legs=[];inp.value=nm(n);close();draw()};
-  inp.addEventListener('focus',()=>{inp.select();open('')});
-  inp.addEventListener('click',()=>{if(ul.hidden)open('');setTimeout(()=>{if(inp.value===nm(state[id]))inp.select()})}); // after the browser drops the selection
-  inp.addEventListener('input',()=>open(inp.value));
-  inp.addEventListener('keydown',e=>{
-    if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(ul.hidden)return open('');if(!items.length)return;at=(at+(e.key==='ArrowDown'?1:-1)+items.length+(at<0&&e.key==='ArrowUp'?1:0))%items.length;mark()}
-    else if(e.key==='Enter'){if(!ul.hidden&&items[at]){e.preventDefault();pick(items[at]);if(id==='from')$('to').focus();else inp.blur()}}
-    else if(e.key==='Escape'){inp.value=nm(state[id]);close()}});
-  inp.addEventListener('blur',()=>{inp.value=nm(state[id]);close()});
-  ul.addEventListener('mousedown',e=>e.preventDefault());
-  ul.addEventListener('click',e=>{const o=e.target.closest('[data-n]');if(o){pick(o.dataset.n);inp.blur()}});
-};
-const sync=()=>{words();$('from').value=nm(state.from);$('to').value=nm(state.to);$('w'+state.who).checked=true;$('trips').value=state.trips;$('reg').open=state.open;tell(where);draw()};
-combo('from');combo('to');
+const boxes=STATIONS.boxes({get:id=>state[id],set:(id,n)=>{state[id]=n;state.alt=0;state.legs=[];draw()}});
+const sync=()=>{words();boxes.refresh();$('w'+state.who).checked=true;$('trips').value=state.trips;$('reg').open=state.open;draw()};
 addEventListener('sitelang',()=>{state.lang=SITE.lang;sync()});
-$('swap').onclick=()=>{asked++;tell(null);state={...state,from:state.to,to:state.from,alt:0,legs:[]};sync()};
+$('swap').onclick=()=>{boxes.quiet();state={...state,from:state.to,to:state.from,alt:0,legs:[]};sync()};
 $('who').addEventListener('change',e=>{state.who=+e.target.value;draw()});
-$('out').addEventListener('click',e=>{const b=e.target.closest('[data-leg]');if(!b)return;
+$('out').addEventListener('click',e=>{const o=e.target.closest('[data-alt]');if(o){state.alt=+o.dataset.alt;state.legs=[];draw();return scrollTo(0,0)}const b=e.target.closest('[data-leg]');if(!b)return;
   const i=+b.dataset.leg,on=!state.legs.includes(i);state.legs=on?[...state.legs,i]:state.legs.filter(x=>x!==i);
   b.setAttribute('aria-expanded',on);b.closest('ol').querySelectorAll('li:not(.more):not(:first-child):not(:last-child)').forEach(l=>l.hidden=!on)});
 $('reg').addEventListener('toggle',()=>{state.open=$('reg').open;save()});
@@ -317,7 +298,7 @@ $('trips').addEventListener('focus',e=>e.target.select());
 window.claude?.hot?.snapshot?.(()=>state);
 const start=d=>{if(d&&ST[d.from]&&ST[d.to])state={...state,...d};sync()};
 if(window.claude?.hot?.ready)window.claude.hot.ready(start);else start(window.claude?.hot?.data);
-window.metro={nearest,routes,search,legStops,SV,ST,fare,ticket,minutes,toward,saving,passFor};
+window.metro={nearest,options,parts,price,passMonth,routes,search,legStops,SV,ST,fare,ticket,minutes,toward,saving,passFor};
 }
 </script>
 </body>

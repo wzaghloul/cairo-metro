@@ -2,7 +2,7 @@
 
 **English** · [العربية](README.ar.md)
 
-A bilingual (Arabic and English) schematic map of Cairo Metro Lines 1 to 3, and a route planner. Unofficial.
+A bilingual (Arabic and English) schematic map of Cairo Metro Lines 1 to 3, and a route planner that also covers the East Nile Monorail and the LRT. Unofficial.
 
 - **Website:** https://cairo-metro.waleedzaghloul.workers.dev/
 - **Map maker:** https://cairo-metro.waleedzaghloul.workers.dev/map-maker/
@@ -11,6 +11,7 @@ A bilingual (Arabic and English) schematic map of Cairo Metro Lines 1 to 3, and 
 
 - `data/metro.js`: every station, zone, landmark, logo and price. The planner and both maps read this one file
 - `index.html`: the home page
+- `site/stations.js`: the station search boxes, shared by the home page and the planner
 - `planner/index.html`: the route planner. A link can open a trip, for example `planner/?from=Dokki&to=Giza`
 - `map/index.html`: the standard map, with zoom and downloads
 - `about/index.html`: sources, privacy and how to report a mistake
@@ -47,11 +48,15 @@ It needs two repository secrets on GitHub: `CLOUDFLARE_API_TOKEN` and `CLOUDFLAR
 
 ## How the planner chooses a route
 
-It picks the fewest changes first, then the fewest stops. Line 3 is treated as two services that split at Kit Kat, so going from one western branch to the other counts as a change.
+It picks the fewest changes first, then the fewest stops. Line 3 is treated as two services that split at Kit Kat, so going from one western branch to the other counts as a change. The LRT is two services that meet at Badr, because the Knowledge City branch has its own train.
+
+Other routes are offered below it when they are cheaper, faster or shorter. The way to the New Capital by LRT, for example, is slower than the monorail but much cheaper.
 
 ## Is a pass worth it?
 
 The "Regular trip?" section compares single tickets with a monthly pass for the route shown. A monthly pass covers 60 trips in 30 days, and any trips beyond that are priced as single tickets. Riders with a disability are compared on the 3-month pass, because no monthly price was found for them.
+
+The metro, the monorail and the LRT each have their own pass, so on a mixed trip each part is judged alone.
 
 ## Data notes
 
@@ -60,7 +65,12 @@ The "Regular trip?" section compares single tickets with a monthly pass for the 
 - Travel times are estimates: 2.3 minutes a stop on Line 1, 2 on Lines 2 and 3, and 5 for each change. No official end-to-end time was found for Line 3.
 - Zones 1 to 9, and zone 10 from Haroun to El Shams Club, match the operator's website. The rest of zone 10 and all of zone 11 come from a transport news site.
 - The real positions of the stations (`geo` in `data/metro.js`) are © OpenStreetMap contributors. The planner uses them only to find the nearest station.
-- Line 4 is not included.
+- The monorail and the LRT have separate tickets, priced by the number of stations on each. Counting the first station is confirmed for the metro. For the other two it is assumed.
+- Reduced monorail tickets are known for riders over 60 and riders with a disability. No reduced LRT ticket was found, so the full price is shown, with a note.
+- The monorail pass allows 60 trips in 60 days. No trip limit was found for the LRT pass, so 60 a month is assumed.
+- Monorail and LRT times are estimates: 3.1 and 4.8 minutes a stop. Changing to another system counts as 10 minutes, which is a guess.
+- Nativity Cathedral and Strategic Command opened in March 2026 as a trial service. The ministry's list of 12 LRT stations from December 2026 does not include them.
+- Line 4 and the West Nile Monorail are not included.
 
 ## License
 

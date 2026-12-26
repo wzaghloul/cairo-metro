@@ -1,6 +1,6 @@
 # Cairo Metro
 
-Unofficial, bilingual (Arabic and English) map and route planner for Cairo Metro Lines 1 to 3. Static pages with no framework and nothing to install. Host: Cloudflare Workers, as static files. See `ROADMAP.md` for planned pages and open data questions.
+Unofficial, bilingual (Arabic and English) map and route planner for Cairo Metro Lines 1 to 3, with the East Nile Monorail and the LRT in the planner and map maker. Static pages with no framework and nothing to install. Host: Cloudflare Workers, as static files. See `ROADMAP.md` for planned pages and open data questions.
 
 ## Layout
 
@@ -8,6 +8,7 @@ Unofficial, bilingual (Arabic and English) map and route planner for Cairo Metro
 - `index.html`: home page. Its trip form opens `planner/?from=…&to=…`
 - `about/index.html`: sources, privacy, reporting mistakes. Update it when any of those change
 - `site/site.js`: menu and language (`SITE`), loaded in `<head>` by every page except the map maker. `site/site.css`: shared colours, type and header
+- `site/stations.js`: all stations by name (`STATIONS.ST`), search, nearest station and the two search boxes, shared by the home page and the planner. Change the boxes here, never in one page
 - `planner/index.html`: route planner and pass calculator
 - `map/index.html`: the standard map, which is the map maker's default settings, with zoom and downloads. `#export` shows the map alone, for `export-map.mjs`
 - `map/cairo-metro-map.pdf`, `.png`: exports, never edited by hand
@@ -37,6 +38,9 @@ Unofficial, bilingual (Arabic and English) map and route planner for Cairo Metro
 
 - Fewest changes first, then fewest stops
 - Line 3 is two services that split at Kit Kat (`SV` in the planner script). Going from one western branch to the other is a change at Kit Kat.
+- The LRT is two services that meet at Badr. The metro, monorail and LRT have separate tickets and passes: `parts()` splits a trip into them, `price()` adds them up, and passes are judged part by part
+- `options()` lists the route with the fewest changes first, then any that is cheaper, faster or shorter
+- Never invent a reduced price: where none is known, use the public one and say so on the page
 - Tickets are priced by stations, passes by zones passed through, including the first
 - A monthly pass covers 60 trips in 30 days. Extra trips are priced as single tickets.
 - Riders with a disability are compared on the 3-month pass
@@ -52,7 +56,7 @@ Unofficial, bilingual (Arabic and English) map and route planner for Cairo Metro
 - Arabic pages are right to left: use logical CSS properties (`inset-inline-start`, `padding-inline-start`), not left and right
 - Arabic counting has its own forms for 1, 2, 3 to 10, and 11 and up: use `arN` and `arS` in the planner
 - The map has four language settings: `both` (English first), `both-ar` (Arabic first), `en` and `ar`. When Arabic leads, the legend and prices run right to left. New text on the map must go through `pair()` or check `arLeads()`.
-- The monorail and LRT are in `METRO.rail`, open stops only. They are not metro stations: keep them out of `stations`, the planner and the zones. With every stop shown the map is 3260 wide instead of 2120, so use `map.widthOf(settings)`. Their line shapes are `FULL` in `draw.js`.
+- The monorail and LRT are in `METRO.rail`, open stops only. They are not metro stations: keep them out of `stations`, `lines` and the zones. With every stop shown the map is 3260 wide instead of 2120, so use `map.widthOf(settings)`. Their line shapes are `FULL` in `draw.js`.
 - In `draw.js`, wrap Arabic with `rtl()` so that mixed digits keep their order
 
 ## Design

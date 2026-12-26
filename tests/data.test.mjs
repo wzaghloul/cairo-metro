@@ -43,6 +43,10 @@ const mistakes = {
   'a missing travel time': [m => { delete m.times.perStop.M3; }, /travel time is missing/],
   'a missing real position': [m => { delete m.stations[0].geo; }, /no real position/],
   'two real positions swapped': [m => { const [a, b] = [m.stations[2], m.stations[30]]; [a.geo, b.geo] = [b.geo, a.geo]; }, /too far apart/],
+  'a monorail stop without a position': [m => { delete m.rail.monorail.stops[3].geo; }, /no real position/],
+  'a monorail stop named like a metro station': [m => { delete m.rail.monorail.stops[0].name; }, /same name as a metro station/],
+  'an LRT stop on no service': [m => { m.rail.lrt.services[1].pop(); }, /on no lrt service/],
+  'monorail prices that end too early': [m => { m.rail.monorail.tickets.pop(); }, /stop before the longest trip/],
   'tickets out of order': [m => { m.tickets.reverse(); }, /Tickets are not in order/]
 };
 for (const [name, [change, says]] of Object.entries(mistakes)) test(`the checker catches ${name}`, () => {

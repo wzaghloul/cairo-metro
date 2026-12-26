@@ -56,20 +56,26 @@ test('the language button changes the page and is remembered', async () => {
   assert.deepEqual(r, ['About this site', 'عن الموقع', 'عن الموقع']);
 });
 
-test('the home page lists every station and price, and sends the trip to the planner', async () => {
-  const r = await site.visit('index.html', { storage: { 'cairo-metro-trip': JSON.stringify({ from: 'Giza', to: 'Nasser' }) } }, async ({ win, doc, wait }) => {
-    const $ = i => doc.getElementById(i);
-    await wait(() => doc.querySelector('#map svg'), 'the small map');
-    const start = [$('from').value, $('to').value];
-    $('from').value = 'Dokki'; doc.getElementById('lang').click();
-    return { start, kept: $('from').value, stations: [...new Set([...$('to').options].map(o => o.value))], prices: [...doc.querySelectorAll('#prices td')].map(t => parseInt(t.textContent)),
-      goes: new win.URL($('trip').action).pathname + '?' + new win.URLSearchParams(new win.FormData($('trip'))) };
-  });
-  assert.deepEqual(r.start, ['Giza', 'Nasser']);
-  assert.equal(r.kept, 'Dokki');
-  assert.deepEqual(r.stations.sort(), METRO.stations.map(s => s.en).sort());
-  assert.deepEqual(r.prices, METRO.tickets.map(t => t.public));
-  assert.equal(r.goes, '/planner/?from=Dokki&to=Nasser');
+test('the home page has the search boxes of the planner, and sends the trip to it', async () => {
+  const run = ({ win, doc }) => {
+    const $ = i => doc.getElementById(i), type = (id, t) => { $(id).focus(); $(id).value = t; $(id).dispatchEvent(new win.Event('input')); }, list = id => [...$(id + '-l').querySelectorAll('[data-n]')].map(e => e.dataset.n);
+    const out = { start: [$('from').value, $('to').value], selects: doc.querySelectorAll('select').length };
+    type('from', ''); out.all = list('from'); type('to', 'new cap'); out.some = list('to');
+    type('from', 'dokk'); $('from').dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Enter', cancelable: true })); $('lang').click(); out.kept = $('from').value; $('lang').click(); out.back = $('from').value;
+    if ($('trip')) out.goes = new win.URL($('trip').action).pathname + '?' + new win.URLSearchParams(new win.FormData($('trip')));
+    return out;
+  };
+  const trip = { 'cairo-metro-trip': JSON.stringify({ from: 'Giza', to: 'Nasser' }) };
+  const { goes, ...home } = await site.visit('index.html', { width: 390, storage: trip }, run), planner = await site.visit('planner/index.html', { width: 390, storage: trip }, run);
+  assert.deepEqual(home, planner);
+  assert.deepEqual([home.start, home.selects, home.kept, home.back], [['Giza', 'Nasser'], 0, METRO.stations.find(s => s.en === 'Dokki').ar, 'Dokki']);
+  assert.equal(home.all[0], '#here'); assert.equal(home.all.length, 1 + METRO.stations.length + METRO.rail.monorail.stops.length + METRO.rail.lrt.stops.length); assert.ok(home.some.includes('Justice City'));
+  assert.equal(goes, '/planner/?from=Dokki&to=Nasser');
+});
+
+test('the home page shows the metro ticket prices', async () => {
+  const prices = await site.visit('index.html', {}, ({ doc }) => [...doc.querySelectorAll('#prices td')].map(t => parseInt(t.textContent.replace(/\D/g, ''))));
+  assert.deepEqual(prices, METRO.tickets.map(t => t.public));
 });
 
 test('on a computer, the map opens between whole and full width, and the wheel zooms towards the pointer', async () => {

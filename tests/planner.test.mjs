@@ -7,8 +7,9 @@ import { openSite } from './browser.mjs';
 
 const METRO = createRequire(import.meta.url)('../data/metro.js');
 const PAGE = 'planner/index.html', RIDERS = ['public', 'senior', 'disability', 'military'];
-const { M1, M2, M3 } = METRO.lines, SERVICES = [M1, M2, [...M3.trunk, ...M3.north], [...M3.trunk, ...M3.south]];
-const names = METRO.stations.map(s => s.en), cap = METRO.passes.tripsPerMonth;
+const { M1, M2, M3 } = METRO.lines, { monorail: MR, lrt: LRT } = METRO.rail, key = s => s.name || s.en;
+const SERVICES = [M1, M2, [...M3.trunk, ...M3.north], [...M3.trunk, ...M3.south], [MR.from, ...MR.stops.map(key)], ...LRT.services];
+const names = [...METRO.stations, ...MR.stops, ...LRT.stops].map(key), cap = METRO.passes.tripsPerMonth;
 const saved = s => ({ 'cairo-metro-trip': JSON.stringify({ lang: 'en', from: 'Maadi', to: 'Heliopolis', who: 0, trips: '40', open: false, ...s }) });
 
 let site;
@@ -110,6 +111,49 @@ test('the page explains a price that comes from a shorter route', async () => {
   assert.equal((await site.visit(PAGE, { storage: saved({}) }, read))[1], '');
 });
 
+test('the monorail and LRT have their own tickets, added to the metro ticket', async () => {
+  const trips = [['Maadi', 'Business District'], ['Heliopolis', 'Arts and Culture City'], ['Knowledge City', 'Strategic Command'], ['Stadium', 'Justice City'], ['Stadium', 'Seventh District'], ['Stadium', 'Marshal Ahmed Ismail'], ['Adly Mansour', 'El Mostakbal'], ['Adly Mansour', 'El Shorouk']];
+  const got = await site.visit(PAGE, { args: trips }, ({ win: { metro: m }, args }) => args.map(([a, b]) => [0, 1, 2, 3].map(w => m.parts(m.routes(a, b)[0], w).map(p => [p.sys, p.from, p.to, p.n, p.f]))));
+  const metro = n => METRO.tickets.find(t => n + 1 <= t.upTo), rail = (k, n) => METRO.rail[k].tickets.find(t => n + 1 <= t.upTo);
+  got.forEach((riders, i) => riders.forEach((ps, w) => {
+    assert.equal(ps[0][1], trips[i][0]); assert.equal(ps.at(-1)[2], trips[i][1]);
+    // One ticket for each stretch on the same system, so a change at Badr needs no second one.
+    ps.forEach((p, j) => { if (j) { assert.notEqual(p[0], ps[j - 1][0]); assert.equal(p[1], ps[j - 1][2]); } });
+    for (const [sys, , , n, f] of ps) { const t = sys === 'metro' ? metro(n) : rail(sys, n); assert.equal(f, t[RIDERS[w]] ?? t.public, `${trips[i]} ${RIDERS[w]} ${sys}`); }
+  }));
+  const price = i => got[i][0].map(p => p[4]);
+  assert.deepEqual([0, 2, 3, 4, 5, 6, 7].map(price), [[METRO.tickets.find(t => 17 <= t.upTo).public, MR.tickets[3].public], [LRT.tickets[2].public], [MR.tickets[3].public], [MR.tickets[0].public], [MR.tickets[0].public], [LRT.tickets[0].public], [LRT.tickets[1].public]]);
+});
+
+test('other routes are shown only if they are better in some way', async () => {
+  const pairs = ['Maadi', 'Giza', 'Stadium', 'Adly Mansour', 'Sudan', 'Marshal Tantawi', 'Justice City', 'Badr', 'Knowledge City', 'Arts and Culture City'];
+  const got = await site.visit(PAGE, { args: pairs }, ({ win: { metro: m }, args }) => args.flatMap(a => args.filter(b => b !== a).map(b => [a, b, m.options(a, b, 0).map(o => [o.ch, o.n, o.f, o.t, o.r.legs.every((g, i) => !i || m.legStops(g)[0] === m.legStops(o.r.legs[i - 1]).at(-1))])])));
+  for (const [a, b, os] of got) {
+    assert.ok(os.length, `${a} to ${b}`); assert.ok(os.every(o => o[4]), `${a} to ${b}: a change in two different places`);
+    os.slice(1).forEach(o => assert.ok(!os.some(p => p !== o && p.slice(0, 4).every((x, i) => x <= o[i])), `${a} to ${b}: a route that is no better`));
+  }
+  const capital = got.find(g => g[0] === 'Maadi' && g[1] === 'Justice City')[2];
+  assert.ok(Math.min(...capital.map(o => o[2])) < capital[0][2], 'the cheaper way by LRT is missing');
+});
+
+test('a mixed trip explains its tickets, passes and trial stops', async () => {
+  const open = (from, to, who = 0, trips = '40') => site.visit(PAGE, { width: 390, storage: saved({ from, to, who, trips, open: true }) }, ({ doc }) => {
+    const other = doc.querySelector('[data-alt]'), was = doc.getElementById('sum').innerText, out = { all: doc.getElementById('out').innerText, sum: was, pass: doc.getElementById('reg').innerText };
+    if (other) { other.click(); out.changed = doc.getElementById('sum').innerText !== was; doc.querySelector('[data-alt="0"]').click(); out.back = doc.getElementById('sum').innerText === was; }
+    return out;
+  });
+  const a = await open('Maadi', 'Business District');
+  assert.match(a.all, /You need 2 separate tickets: metro EGP \d+ \+ monorail EGP 80/); assert.match(a.all, /Change at Stadium to the monorail, with a new ticket/); assert.match(a.sum, /EGP in all/);
+  assert.match(a.pass, /Yes, buy the .*monorail pass/); assert.ok(a.changed && a.back, 'the other route does not open or close');
+  assert.match((await open('Badr', 'Strategic Command')).all, /trial service/); assert.match((await open('Adly Mansour', 'Knowledge City')).all, /every 30 to 40 minutes/);
+  assert.match((await open('Adly Mansour', 'Badr', 1)).all, /No reduced LRT ticket/); assert.match((await open('Adly Mansour', 'Badr', 0, '2')).pass, /No, stick with single tickets/);
+});
+
+test('a monorail pass is spread over the 60 days or 60 trips it lasts', async () => {
+  const got = await site.visit(PAGE, {}, ({ win: { metro: m } }) => { const [p] = m.parts(m.routes('Stadium', 'Justice City')[0], 0); return [10, 30, 45, 60, 90].map(n => m.passMonth(p, n)); });
+  const p = MR.passes.prices.at(-1).public; assert.deepEqual(got, [p / 2, p / 2, p * .75, p, p * 1.5]);
+});
+
 test('a pass saves nothing on trips beyond its limit', async () => {
   const got = await site.visit(PAGE, { args: cap }, ({ win: { metro: m }, args: c }) =>
     [m.saving(1, 10, { p: 400, m: 1 }), m.saving(c, 10, { p: 400, m: 1 }), m.saving(c + 50, 10, { p: 400, m: 1 }), m.saving(c, 5, { p: 200, m: 3 })]);
@@ -131,7 +175,7 @@ test('search treats Arabic spelling variants as the same letters', async () => {
 });
 
 test('search copes with spelling, nicknames and nonsense', async () => {
-  const cases = { ramses: 'Al Shohadaa', heliopols: 'Heliopolis', dokk: 'Dokki', shohada: 'Al Shohadaa', 'الجيزه': 'Giza', 'ناصر': 'Nasser' };
+  const cases = { ramses: 'Al Shohadaa', heliopols: 'Heliopolis', dokk: 'Dokki', 'american university': 'Investors', octagon: 'Strategic Command', shohada: 'Al Shohadaa', 'الجيزه': 'Giza', 'ناصر': 'Nasser' };
   const got = await site.visit(PAGE, { args: Object.keys(cases) }, ({ win: { metro: m }, args }) => [args.map(q => m.search(q)[0]), m.search('qqqqqqqq')]);
   assert.deepEqual(got, [Object.values(cases), []]);
 });
@@ -189,7 +233,7 @@ test('current location copes with refusal, no signal, distance and a change of m
 });
 
 test('each station is the nearest one to itself', async () => {
-  const wrong = await site.visit(PAGE, { args: METRO.stations.map(s => [s.en, s.geo]) }, ({ win: { metro: m }, args }) => args.filter(([n, g]) => m.nearest(g).n !== n).map(a => a[0]));
+  const wrong = await site.visit(PAGE, { args: [...METRO.stations, ...MR.stops, ...LRT.stops].map(s => [key(s), s.geo]) }, ({ win: { metro: m }, args }) => args.filter(([n, g]) => m.nearest(g).n !== n).map(a => a[0]));
   assert.deepEqual(wrong, []);
 });
 
@@ -207,7 +251,7 @@ test('the language button switches the page, and the choice is remembered', asyn
 });
 
 test('both languages show complete text for every rider and trip count', async () => {
-  const ends = ['Helwan', 'Giza', 'Sudan', 'Wadi El Nile', 'Adly Mansour', 'Nasser'];
+  const ends = ['Helwan', 'Sudan', 'Wadi El Nile', 'Adly Mansour', 'Hesham Barakat (Monorail)', 'Knowledge City', 'Strategic Command'];
   for (const lang of ['en', 'ar']) {
     const bad = await site.visit(PAGE, { width: 390, storage: saved({ lang, open: true }), args: { ends, trips: ['', '1', '2', '40', String(cap), String(cap + 1), String(cap + 2), '999'] } }, ({ win, doc, args }) => {
       const $ = i => doc.getElementById(i), bad = [];

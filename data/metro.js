@@ -28,7 +28,9 @@ const METRO = {
   // Travel time in minutes, used for estimates. Waiting for the first train is not included.
   // M1: the operator's Line 1 page says 79 minutes for 34 stops. M2: its Line 2 page says 38 for 19.
   // M3 and the change: from the operator's trip planner, which uses round figures.
-  times: { perStop: { M1: 2.3, M2: 2, M3: 2 }, change: 5 },
+  // LRT: the operator says 24 minutes for the 5 stops from Adly Mansour to Badr. Monorail (MR): about 65 minutes for all 21.
+  // systemChange is our own guess for leaving one system, buying a ticket and entering the next.
+  times: { perStop: { M1: 2.3, M2: 2, M3: 2, MR: 3.1, LRT: 4.8 }, change: 5, systemChange: 10 },
 
   // Stations in riding order. The English name is the key used everywhere else in this file.
   lines: {
@@ -71,6 +73,7 @@ const METRO = {
   // mapAr  shorter Arabic name for the map
   // `at` is the place on the drawn map. `geo` is the real latitude and longitude,
   // © OpenStreetMap contributors (openstreetmap.org/copyright, ODbL), from the metro line relations, December 2026.
+  // The same goes for the monorail and LRT stops below.
   stations: [
     // Line 1
     { en: 'Helwan', ar: 'حلوان', zone: 9, at: [1255, 2770], geo: [29.8499, 31.3341], label: 'r', kind: 'end' },
@@ -163,56 +166,73 @@ const METRO = {
     { en: 'Boulak El Dakrour', ar: 'بولاق الدكرور', zone: 11, at: [320, 1490], geo: [30.0375, 31.1955], label: 'l' }
   ],
 
-  // The East Nile Monorail and the LRT (Capital Train), open stops only, in riding order. They are not part of the metro:
-  // the planner and the fare zones ignore them. The map maker draws them when "All monorail and LRT stops" is on.
+  // The East Nile Monorail and the LRT (Capital Train), open stops only, in riding order. They have their own tickets and
+  // passes, and no fare zones. The planner uses them, and the map maker draws them when "All monorail and LRT stops" is on.
   // The first stop of each is a metro station, listed above: Stadium and Adly Mansour.
+  // name, nameAr  the name in the planner, where the map's name would be mistaken for a metro station
+  // tickets, passes  by number of stations, counting the first. Only prices that a source names: the planner uses the public
+  //        price for everyone else. The monorail pass lasts 60 days or 60 trips. The LRT trip limit is our assumption.
   // trial  opened in March 2026 as a trial service with passengers
   // Checked in December 2026: Ministry of Transport lists as reported by Al-Ahram, Youm7 and Cairo 24, and cairo.gov.eg.
   // Not open yet, so not listed: the West Nile Monorail, and the rest of LRT phases 3 and 4.
   rail: {
     monorail: {
       en: 'East Nile Monorail', ar: 'مونوريل شرق النيل', from: 'Stadium', count: 22,
+      tickets: [
+        { upTo: 5, public: 20, senior: 10, disability: 10 }, { upTo: 10, public: 40, senior: 20, disability: 20 },
+        { upTo: 15, public: 55, senior: 30, disability: 30 }, { upTo: 22, public: 80, senior: 40, disability: 40 }
+      ],
+      passes: { months: 2, trips: 60, prices: [{ upTo: 5, public: 600 }, { upTo: 10, public: 1200 }, { upTo: 15, public: 1650 }, { upTo: 22, public: 2400 }] },
       stops: [
-        { en: 'Hesham Barakat', ar: 'هشام بركات', at: [1848, 1270], label: 'b' },
-        { en: 'Al Azhar University', ar: 'جامعة الأزهر', at: [2003, 1270], label: 'b' },
-        { en: 'Seventh District', ar: 'الحي السابع', at: [2164, 1270], label: 'b' },
-        { en: 'Marshal Ahmed Ismail', ar: 'المشير أحمد إسماعيل', at: [2260, 1350], label: 'r' },
-        { en: 'Jehan El Sadat', ar: 'جيهان السادات', at: [2260, 1408], label: 'r' },
-        { en: 'Marshal Tantawi', ar: 'المشير طنطاوي', at: [2260, 1466], label: 'r' },
-        { en: 'One Ninety', ar: 'وان ناينتي', at: [2260, 1524], label: 'r' },
-        { en: 'Air Force Hospital', ar: 'المستشفى الجوي', at: [2260, 1582], label: 'r' },
-        { en: 'El Narges', ar: 'النرجس', at: [2260, 1640], label: 'r' },
-        { en: 'Investors', ar: 'المستثمرين', at: [2260, 1698], label: 'r' },
-        { en: 'El Lotus', ar: 'اللوتس', at: [2260, 1756], label: 'r' },
-        { en: 'Golden Square', ar: 'جولدن سكوير', at: [2260, 1814], label: 'r' },
-        { en: 'Beit El Watan', ar: 'بيت الوطن', at: [2260, 1872], label: 'r' },
-        { en: 'El Fattah El Aleem Mosque', ar: 'مسجد الفتاح العليم', at: [2260, 1930], label: 'r', shift: [4, -4] },
-        { en: 'R1 District', ar: 'الحي R1', at: [2400, 2010], label: 'b' },
-        { en: 'R2 District', ar: 'الحي R2', at: [2520, 2010], label: 'b' },
-        { en: 'Business District', ar: 'حي المال والأعمال', at: [2660, 2010], label: 'b' },
-        { en: 'Arts and Culture City', ar: 'مدينة الفنون والثقافة', at: [2800, 2010], label: 'l', shift: [-4, -40], kind: 'change' },
-        { en: 'Government District', ar: 'الحي الحكومي', at: [2910, 2070], label: 'r', shift: [4, -20] },
-        { en: 'Misr Mosque', ar: 'مسجد مصر', at: [2970, 2130], label: 'r', shift: [4, -20] },
-        { en: 'Justice City', ar: 'مدينة العدالة', at: [3030, 2190], label: 'r', kind: 'end' }
+        { en: 'Hesham Barakat', name: 'Hesham Barakat (Monorail)', ar: 'هشام بركات', nameAr: 'هشام بركات (مونوريل)', at: [1848, 1270], geo: [30.0635, 31.3218], label: 'b' },
+        { en: 'Al Azhar University', ar: 'جامعة الأزهر', words: 'nouri khattab نوري خطاب nasr city مدينة نصر', at: [2003, 1270], geo: [30.0537, 31.3248], label: 'b' },
+        { en: 'Seventh District', ar: 'الحي السابع', words: 'nasr city مدينة نصر', at: [2164, 1270], geo: [30.0438, 31.3309], label: 'b' },
+        { en: 'Marshal Ahmed Ismail', ar: 'المشير أحمد إسماعيل', at: [2260, 1350], geo: [30.0455, 31.3464], label: 'r', words: 'zaker hussein ذاكر حسين' },
+        { en: 'Jehan El Sadat', ar: 'جيهان السادات', at: [2260, 1408], geo: [30.0392, 31.3555], label: 'r', words: 'free zone المنطقة الحرة' },
+        { en: 'Marshal Tantawi', ar: 'المشير طنطاوي', words: 'new cairo التجمع القاهرة الجديدة mosheer moshir', at: [2260, 1466], geo: [30.0192, 31.3833], label: 'r' },
+        { en: 'One Ninety', ar: 'وان ناينتي', words: 'cairo festival كايرو فيستيفال new cairo التجمع القاهرة الجديدة 90', at: [2260, 1524], geo: [30.0162, 31.4090], label: 'r' },
+        { en: 'Air Force Hospital', ar: 'المستشفى الجوي', words: 'new cairo التجمع الخامس tagamoa', at: [2260, 1582], geo: [30.0163, 31.4339], label: 'r' },
+        { en: 'El Narges', ar: 'النرجس', words: 'new cairo التجمع الخامس tagamoa', at: [2260, 1640], geo: [30.0255, 31.4599], label: 'r' },
+        { en: 'Investors', ar: 'المستثمرين', words: 'american university auc الجامعة الامريكية new cairo التجمع الخامس tagamoa mostathmereen', at: [2260, 1698], geo: [30.0254, 31.4907], label: 'r' },
+        { en: 'El Lotus', ar: 'اللوتس', words: 'emaar اعمار new cairo التجمع الخامس tagamoa', at: [2260, 1756], geo: [30.0132, 31.5196], label: 'r' },
+        { en: 'Golden Square', ar: 'جولدن سكوير', words: 'nafoura النافورة new cairo التجمع الخامس tagamoa', at: [2260, 1814], geo: [30.0270, 31.5332], label: 'r' },
+        { en: 'Beit El Watan', ar: 'بيت الوطن', words: 'rabwa الربوة new cairo التجمع الخامس tagamoa', at: [2260, 1872], geo: [30.0269, 31.5606], label: 'r' },
+        { en: 'El Fattah El Aleem Mosque', ar: 'مسجد الفتاح العليم', at: [2260, 1930], geo: [30.0247, 31.5988], label: 'r', shift: [4, -4] },
+        { en: 'R1 District', ar: 'الحي R1', words: 'mohamed bin zayed new capital العاصمة الادارية', at: [2400, 2010], geo: [30.0170, 31.6310], label: 'b' },
+        { en: 'R2 District', ar: 'الحي R2', words: 'central park الحدائق المركزية new capital العاصمة الادارية', at: [2520, 2010], geo: [30.0183, 31.6634], label: 'b' },
+        { en: 'Business District', ar: 'حي المال والأعمال', words: 'البرج الايقوني cbd iconic tower new capital العاصمة الادارية', at: [2660, 2010], geo: [30.0173, 31.6892], label: 'b' },
+        { en: 'Arts and Culture City', ar: 'مدينة الفنون والثقافة', words: 'masa hotel الماسة new capital العاصمة الادارية opera', at: [2800, 2010], geo: [30.0081, 31.7256], label: 'l', shift: [-4, -40], kind: 'change' },
+        { en: 'Government District', ar: 'الحي الحكومي', words: 'ministries الوزارات new capital العاصمة الادارية', at: [2910, 2070], geo: [30.0080, 31.7448], label: 'r', shift: [4, -20] },
+        { en: 'Misr Mosque', ar: 'مسجد مصر', words: 'new capital العاصمة الادارية', at: [2970, 2130], geo: [29.9953, 31.7501], label: 'r', shift: [4, -20] },
+        { en: 'Justice City', ar: 'مدينة العدالة', words: 'new capital العاصمة الادارية', at: [3030, 2190], geo: [30.0060, 31.7701], label: 'r', kind: 'end' }
       ]
     },
     lrt: {
       en: 'LRT (Capital Train)', ar: 'القطار الكهربائي الخفيف (قطار العاصمة)', from: 'Adly Mansour', count: 14,
+      tickets: [{ upTo: 3, public: 10 }, { upTo: 7, public: 15 }, { upTo: 14, public: 20 }],
+      passes: { months: 1, trips: 60, prices: [{ upTo: 3, public: 300 }, { upTo: 7, public: 500 }, { upTo: 14, public: 600 }] },
+      // Two services that meet at Badr: the main line, and a separate train to Knowledge City. Most main line trains end at `end`.
+      end: 'Arts and Culture City',
+      services: [
+        ['Adly Mansour', 'El Obour', 'El Mostakbal', 'El Shorouk', 'New Heliopolis', 'Badr', 'El Robaiky', 'Capital Gardens',
+          'Capital Airport', 'Arts and Culture City', 'Nativity Cathedral', 'Strategic Command'],
+        ['Badr', 'Industrial Zone', 'Knowledge City']
+      ],
       stops: [
-        { en: 'El Obour', ar: 'العبور', at: [2190, 370], label: 'a' },
-        { en: 'El Mostakbal', ar: 'المستقبل', at: [2320, 370], label: 'a' },
-        { en: 'El Shorouk', ar: 'الشروق', at: [2450, 370], label: 'a' },
-        { en: 'New Heliopolis', ar: 'هليوبوليس الجديدة', at: [2595, 370], label: 'a' },
-        { en: 'Badr', ar: 'بدر', at: [2750, 370], label: 'a', shift: [-16, -4], kind: 'branch' },
+        { en: 'El Obour', ar: 'العبور', at: [2190, 370], geo: [30.1629, 31.4816], label: 'a' },
+        { en: 'El Mostakbal', ar: 'المستقبل', words: 'future city', at: [2320, 370], geo: [30.1731, 31.5541], label: 'a' },
+        { en: 'El Shorouk', ar: 'الشروق', at: [2450, 370], geo: [30.1796, 31.6058], label: 'a' },
+        { en: 'New Heliopolis', ar: 'هليوبوليس الجديدة', at: [2595, 370], geo: [30.1837, 31.6527], label: 'a' },
+        { en: 'Badr', ar: 'بدر', at: [2750, 370], geo: [30.1752, 31.7160], label: 'a', shift: [-16, -4], kind: 'branch' },
         // North, to 10th of Ramadan City
-        { en: 'Industrial Zone', ar: 'المنطقة الصناعية', at: [2815, 305], label: 'r', shift: [6, 18] },
-        { en: 'Knowledge City', ar: 'مدينة المعرفة', at: [2880, 240], label: 'r', kind: 'end' },
+        { en: 'Industrial Zone', ar: 'المنطقة الصناعية', words: '10th of ramadan العاشر من رمضان', at: [2815, 305], geo: [30.2040, 31.7156], label: 'r', shift: [6, 18] },
+        { en: 'Knowledge City', ar: 'مدينة المعرفة', words: '10th of ramadan العاشر من رمضان', at: [2880, 240], geo: [30.2307, 31.6916], label: 'r', kind: 'end' },
         // South, to the New Capital. It meets the monorail at Arts and Culture City, listed above.
-        { en: 'El Robaiky', ar: 'الروبيكي', at: [2800, 720], label: 'r' },
-        { en: 'Capital Gardens', ar: 'حدائق العاصمة', at: [2800, 1120], label: 'r' },
-        { en: 'Capital Airport', ar: 'مطار العاصمة', at: [2800, 1600], label: 'r' },
-        { en: 'Nativity Cathedral', ar: 'كاتدرائية الميلاد', at: [2800, 2130], label: 'l', trial: true },
-        { en: 'Strategic Command', ar: 'القيادة الاستراتيجية', at: [2800, 2200], label: 'l', kind: 'end', trial: true }
+        { en: 'El Robaiky', ar: 'الروبيكي', at: [2800, 720], geo: [30.1665, 31.7525], label: 'r' },
+        { en: 'Capital Gardens', ar: 'حدائق العاصمة', words: 'new badr', at: [2800, 1120], geo: [30.1367, 31.8068], label: 'r' },
+        { en: 'Capital Airport', ar: 'مطار العاصمة', words: 'new capital العاصمة الادارية', at: [2800, 1600], geo: [30.0759, 31.7825], label: 'r' },
+        { en: 'Nativity Cathedral', ar: 'كاتدرائية الميلاد', words: 'new capital العاصمة الادارية', at: [2800, 2130], geo: [29.9793, 31.7157], label: 'l', trial: true },
+        { en: 'Strategic Command', ar: 'القيادة الاستراتيجية', words: 'octagon الاوكتاجون new capital العاصمة الادارية', at: [2800, 2200], geo: [29.9587, 31.6873], label: 'l', kind: 'end', trial: true }
       ]
     }
   },
