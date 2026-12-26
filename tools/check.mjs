@@ -26,6 +26,20 @@ for (const [k, a] of Object.entries(M.logos)) {
   for (const n of a) if (!known.has(n)) say(`The ${k} logo names an unknown station: ${n}`);
   for (const n of twice(a)) say(`The ${k} logo lists ${n} twice`);
 }
+// The monorail and LRT: every stop named in both languages, on the wide map, and counted correctly.
+const rail = Object.entries(M.rail), shared = 'Arts and Culture City';
+for (const [k, r] of rail) {
+  if (!known.has(r.from)) say(`The ${k} starts at an unknown metro station: ${r.from}`);
+  for (const n of twice(r.stops.map(s => s.en))) say(`The ${k} lists ${n} twice`);
+  for (const s of r.stops) {
+    if (!/[\u0621-\u064a]/.test(s.ar || '')) say(`${s.en} (${k}) has no Arabic name`);
+    if (!(s.at?.length === 2 && s.at[0] > 0 && s.at[0] < 3260 && s.at[1] > 170 && s.at[1] < 3000)) say(`${s.en} (${k}) is off the map`);
+  }
+  // Plus the metro station, and for the LRT the stop that is listed with the monorail.
+  const n = r.stops.length + 1 + (k === 'lrt' ? 1 : 0);
+  if (n !== r.count) say(`The ${k} has ${n} stops, but its count says ${r.count}`);
+}
+if (!M.rail.monorail.stops.some(s => s.en === shared)) say(`${shared} is missing from the monorail`);
 for (const n of M.zonesToConfirm) if (!known.has(n)) say(`zonesToConfirm has an unknown station: ${n}`);
 const rising = (a, k) => a.every((x, i) => !i || x[k] > a[i - 1][k]);
 if (!rising(M.tickets, 'upTo')) say('Tickets are not in order');

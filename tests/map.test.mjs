@@ -59,7 +59,7 @@ test('labels keep clear of each other, and of badges, logos, dots and lines', as
       // The metro lines, and the monorail and LRT.
       for (const e of svg.querySelectorAll('path')) {
         const w = +(e.getAttribute('stroke-width') || e.parentNode.getAttribute('stroke-width')), c = e.getAttribute('stroke');
-        if (!(w === 19 || w === 7 && c === '#6b7177')) continue;
+        if (!(w === 19 || c === '#6b7177')) continue;
         for (let i = 0, n = e.getTotalLength(); i <= n; i += 4) {
           const { x, y } = e.getPointAtLength(i), h = w / 2 + 1;
           for (const p of labels) if (x + h > p.x && x - h < p.r && y + h > p.y && y - h < p.b) say(p.t, `line ${c}`);
@@ -122,6 +122,25 @@ test('the first language leads everywhere: labels, title, legend and prices', as
     assert.ok(first ? price.r < name.x : name.r < price.x, `${l}: the price is on the wrong side`);
     assert.ok(seen[l].some(q => q.t.includes(['Unofficial', 'غير رسمية'][first])), `${l}: the note is in the wrong language`);
   }
+});
+
+test('the monorail and LRT have two switches: the connections, and every stop', async () => {
+  const stops = Object.values(METRO.rail).flatMap(r => r.stops);
+  const r = await site.visit(MAKER, {}, async ({ win, doc }) => {
+    const $ = i => doc.getElementById(i), on = () => [$('t-links').checked, $('t-stops').checked];
+    const see = () => ({ on: on(), wide: +doc.querySelector('svg[role=img]').getAttribute('viewBox').split(' ')[2], text: [...doc.querySelectorAll('svg[role=img] text')].map(t => t.textContent.replace(/[\u2067\u2069]/g, '')) });
+    const out = { std: see() }; $('t-links').click(); out.off = see(); $('t-stops').click(); out.all = see();
+    const png = await win.createImageBitmap(await win.mapMaker.toPng()); out.png = [png.width, png.height];
+    $('t-links').click(); out.gone = see(); return out;
+  });
+  assert.deepEqual([r.std.on, r.off.on, r.all.on, r.gone.on], [[true, false], [false, false], [true, true], [false, false]]);
+  assert.deepEqual([r.std.wide, r.off.wide, r.all.wide, r.gone.wide], [2120, 2120, 3260, 2120]);
+  assert.ok(r.std.text.includes('East Nile Monorail') && !r.std.text.includes('Justice City'), 'the connections should have no stops');
+  assert.ok(!r.off.text.includes('East Nile Monorail'));
+  for (const s of stops) assert.ok(r.all.text.includes(s.en) && r.all.text.includes(s.ar), `${s.en} is missing`);
+  for (const s of METRO.stations) assert.ok(r.all.text.includes(s.en), `${s.en} is missing`);
+  // iPhones cannot make a larger picture than this.
+  assert.ok(r.png[0] * r.png[1] <= 16777216 && Math.abs(r.png[0] / r.png[1] - 3260 / 3000) < .01, `PNG size ${r.png}`);
 });
 
 test('the map maker remembers its settings and survives damaged ones', async () => {

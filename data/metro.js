@@ -63,7 +63,7 @@ const METRO = {
   },
 
   // zone   fare zone for passes
-  // at     position on the map, in map units (2120 wide, 3000 high)
+  // at     position on the map, in map units (2120 wide, 3000 high; 3260 wide with the monorail and LRT stops)
   // label  side the name goes on: r right, l left, a above, b below
   // shift  nudges the name, right and down
   // kind   change (interchange), end (last station), branch (where Line 3 splits)
@@ -162,6 +162,60 @@ const METRO = {
     { en: 'Gamaet El Dowal', ar: 'جامعة الدول العربية', zone: 11, at: [320, 1350], geo: [30.0510, 31.1997], label: 'l', words: 'arab league mohandeseen mohandessin المهندسين' },
     { en: 'Boulak El Dakrour', ar: 'بولاق الدكرور', zone: 11, at: [320, 1490], geo: [30.0375, 31.1955], label: 'l' }
   ],
+
+  // The East Nile Monorail and the LRT (Capital Train), open stops only, in riding order. They are not part of the metro:
+  // the planner and the fare zones ignore them. The map maker draws them when "All monorail and LRT stops" is on.
+  // The first stop of each is a metro station, listed above: Stadium and Adly Mansour.
+  // trial  opened in March 2026 as a trial service with passengers
+  // Checked in December 2026: Ministry of Transport lists as reported by Al-Ahram, Youm7 and Cairo 24, and cairo.gov.eg.
+  // Not open yet, so not listed: the West Nile Monorail, and the rest of LRT phases 3 and 4.
+  rail: {
+    monorail: {
+      en: 'East Nile Monorail', ar: 'مونوريل شرق النيل', from: 'Stadium', count: 22,
+      stops: [
+        { en: 'Hesham Barakat', ar: 'هشام بركات', at: [1848, 1270], label: 'b' },
+        { en: 'Al Azhar University', ar: 'جامعة الأزهر', at: [2003, 1270], label: 'b' },
+        { en: 'Seventh District', ar: 'الحي السابع', at: [2164, 1270], label: 'b' },
+        { en: 'Marshal Ahmed Ismail', ar: 'المشير أحمد إسماعيل', at: [2260, 1350], label: 'r' },
+        { en: 'Jehan El Sadat', ar: 'جيهان السادات', at: [2260, 1408], label: 'r' },
+        { en: 'Marshal Tantawi', ar: 'المشير طنطاوي', at: [2260, 1466], label: 'r' },
+        { en: 'One Ninety', ar: 'وان ناينتي', at: [2260, 1524], label: 'r' },
+        { en: 'Air Force Hospital', ar: 'المستشفى الجوي', at: [2260, 1582], label: 'r' },
+        { en: 'El Narges', ar: 'النرجس', at: [2260, 1640], label: 'r' },
+        { en: 'Investors', ar: 'المستثمرين', at: [2260, 1698], label: 'r' },
+        { en: 'El Lotus', ar: 'اللوتس', at: [2260, 1756], label: 'r' },
+        { en: 'Golden Square', ar: 'جولدن سكوير', at: [2260, 1814], label: 'r' },
+        { en: 'Beit El Watan', ar: 'بيت الوطن', at: [2260, 1872], label: 'r' },
+        { en: 'El Fattah El Aleem Mosque', ar: 'مسجد الفتاح العليم', at: [2260, 1930], label: 'r', shift: [4, -4] },
+        { en: 'R1 District', ar: 'الحي R1', at: [2400, 2010], label: 'b' },
+        { en: 'R2 District', ar: 'الحي R2', at: [2520, 2010], label: 'b' },
+        { en: 'Business District', ar: 'حي المال والأعمال', at: [2660, 2010], label: 'b' },
+        { en: 'Arts and Culture City', ar: 'مدينة الفنون والثقافة', at: [2800, 2010], label: 'l', shift: [-4, -40], kind: 'change' },
+        { en: 'Government District', ar: 'الحي الحكومي', at: [2910, 2070], label: 'r', shift: [4, -20] },
+        { en: 'Misr Mosque', ar: 'مسجد مصر', at: [2970, 2130], label: 'r', shift: [4, -20] },
+        { en: 'Justice City', ar: 'مدينة العدالة', at: [3030, 2190], label: 'r', kind: 'end' }
+      ]
+    },
+    lrt: {
+      en: 'LRT (Capital Train)', ar: 'القطار الكهربائي الخفيف (قطار العاصمة)', from: 'Adly Mansour', count: 14,
+      stops: [
+        { en: 'El Obour', ar: 'العبور', at: [2190, 370], label: 'a' },
+        { en: 'El Mostakbal', ar: 'المستقبل', at: [2320, 370], label: 'a' },
+        { en: 'El Shorouk', ar: 'الشروق', at: [2450, 370], label: 'a' },
+        { en: 'New Heliopolis', ar: 'هليوبوليس الجديدة', at: [2595, 370], label: 'a' },
+        { en: 'Badr', ar: 'بدر', at: [2750, 370], label: 'a', shift: [-16, -4], kind: 'branch' },
+        // North, to 10th of Ramadan City
+        { en: 'Industrial Zone', ar: 'المنطقة الصناعية', at: [2815, 305], label: 'r', shift: [6, 18] },
+        { en: 'Knowledge City', ar: 'مدينة المعرفة', at: [2880, 240], label: 'r', kind: 'end' },
+        // South, to the New Capital. It meets the monorail at Arts and Culture City, listed above.
+        { en: 'El Robaiky', ar: 'الروبيكي', at: [2800, 720], label: 'r' },
+        { en: 'Capital Gardens', ar: 'حدائق العاصمة', at: [2800, 1120], label: 'r' },
+        { en: 'Capital Airport', ar: 'مطار العاصمة', at: [2800, 1600], label: 'r' },
+        { en: 'Nativity Cathedral', ar: 'كاتدرائية الميلاد', at: [2800, 2130], label: 'l', trial: true },
+        { en: 'Strategic Command', ar: 'القيادة الاستراتيجية', at: [2800, 2200], label: 'l', kind: 'end', trial: true }
+      ]
+    }
+  },
 
   // Zones 10 (from El Nozha on) and 11 come from a transport news site, not from the operator.
   zonesToConfirm: [

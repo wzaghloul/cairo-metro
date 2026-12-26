@@ -65,22 +65,27 @@ legend{padding:0 0 6px;font-size:19px;font-weight:700}
 </main>
 <script>
 {
-const map=createMap(METRO),{W,H,LAYERS}=map,$=i=>document.getElementById(i);
+const map=createMap(METRO),{H,LAYERS}=map,$=i=>document.getElementById(i);
 let st;
+const wide=()=>map.widthOf(st); // the map is wider with every monorail and LRT stop
 
 // ---------- controls ----------
 let zoom=0;
 const swatch=k=>METRO.logos[k]?`<svg aria-hidden="true" viewBox="0 0 34 34">${map.logo(k,0,17)}</svg>`:'';
 for(const g of['logos','map'])$('g-'+g).innerHTML=LAYERS.filter(l=>l[1]===g).map(([k,,en,ar])=>`<label class="sw">${swatch(k)}<span>${en}<small lang="ar" dir="rtl" style="text-align:left">${ar}</small></span><input type="checkbox" role="switch" id="t-${k}"></label>`).join('');
-const size=()=>{const s=$('map').firstElementChild,w=$('map').clientWidth-32;if(!s)return;if(!zoom)zoom=Math.min(w,innerWidth<900?w:Math.max(420,w*.8))/W;s.style.width=W*zoom+'px';$('pct').textContent=Math.round(zoom*100)+'%'};
-const paint=()=>{const m=$('map'),x=m.scrollLeft,y=m.scrollTop;m.innerHTML=`<svg role="img" aria-label="Cairo Metro map preview" viewBox="0 0 ${W} ${H}">${map.draw(st)}</svg>`;size();m.scrollLeft=x;m.scrollTop=y;try{localStorage.setItem('cairo-metro-map',JSON.stringify(st))}catch(e){}};
+const size=()=>{const s=$('map').firstElementChild,w=$('map').clientWidth-32;if(!s)return;if(!zoom)zoom=Math.min(w,innerWidth<900?w:Math.max(420,w*.8))/wide();s.style.width=wide()*zoom+'px';$('pct').textContent=Math.round(zoom*100)+'%'};
+const paint=()=>{const m=$('map'),x=m.scrollLeft,y=m.scrollTop;m.innerHTML=`<svg role="img" aria-label="Cairo Metro map preview" viewBox="0 0 ${wide()} ${H}">${map.draw(st)}</svg>`;size();m.scrollLeft=x;m.scrollTop=y;try{localStorage.setItem('cairo-metro-map',JSON.stringify(st))}catch(e){}};
 const sync=()=>{for(const[k]of LAYERS)$('t-'+k).checked=st[k];$('n-'+st.lang).checked=true;paint()};
 $('f').addEventListener('submit',e=>e.preventDefault());
-$('f').addEventListener('change',e=>{const t=e.target;if(t.name==='lang')st.lang=t.value;else if(t.id.startsWith('t-'))st[t.id.slice(2)]=t.checked;paint()});
-$('f').addEventListener('click',e=>{const p=e.target.dataset?.preset;if(!p)return;for(const l of LAYERS)st[l[0]]=p==='all'?true:p==='min'?false:!!l[4];if(p==='min')st.nile=true;sync()});
+$('f').addEventListener('change',e=>{const t=e.target;if(t.name==='lang')st.lang=t.value;else if(t.id.startsWith('t-')){
+  const k=t.id.slice(2),was=wide();st[k]=t.checked;
+  // The stops are on the connections, so they come and go together.
+  if(k==='stops'&&t.checked)st.links=true;if(k==='links'&&!t.checked)st.stops=false;
+  if(wide()!==was)zoom=0;return sync()}paint()});
+$('f').addEventListener('click',e=>{const p=e.target.dataset?.preset;if(!p)return;const was=wide();for(const l of LAYERS)st[l[0]]=p==='all'?true:p==='min'?false:!!l[4];if(p==='min')st.nile=true;if(wide()!==was)zoom=0;sync()});
 const by=f=>{const m=$('map'),cx=(m.scrollLeft+m.clientWidth/2)/zoom,cy=(m.scrollTop+m.clientHeight/2)/zoom;zoom=Math.min(1.6,Math.max(.12,zoom*f));size();m.scrollLeft=cx*zoom-m.clientWidth/2;m.scrollTop=cy*zoom-m.clientHeight/2};
 $('in').onclick=()=>by(1.35);$('out').onclick=()=>by(1/1.35);$('fit').onclick=()=>{zoom=0;size()};
-new ResizeObserver(()=>{if($('map').firstElementChild&&zoom*W<$('map').clientWidth-32&&innerWidth<900){zoom=0;size()}}).observe($('map'));
+new ResizeObserver(()=>{if($('map').firstElementChild&&zoom*wide()<$('map').clientWidth-32&&innerWidth<900){zoom=0;size()}}).observe($('map'));
 
 // ---------- saving ----------
 let saver=null;window.claude?.use?.('downloads').then(d=>saver=d,()=>{});
@@ -90,11 +95,11 @@ const give=async(name,blob)=>{
   if(window.claude?.use){say('Saving isn’t available in this view.');return}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);say(`Saved ${name}.`)};
 $('svg').onclick=()=>give('cairo-metro-map.svg',new Blob([map.file(st)],{type:'image/svg+xml'}));
-// 1.6 times the drawing stays under the largest canvas that iPhones allow.
-const toPng=async(k=1.6)=>{
+// iPhones allow a canvas of 16.7 million pixels: 1.6 times the standard map, a little less for the wide one.
+const toPng=async(k=Math.min(1.6,Math.sqrt(16.7e6/(wide()*H))))=>{
   const img=new Image();img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(map.file(st,k));await img.decode();
   await new Promise(r=>setTimeout(r,250)); // Safari needs a moment for the lettering
-  const c=document.createElement('canvas');c.width=W*k;c.height=H*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+  const c=document.createElement('canvas');c.width=Math.round(wide()*k);c.height=Math.round(H*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
   return new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(new Error('empty')),'image/png'))};
 $('png').onclick=async()=>{say('Making the picture…');try{await give('cairo-metro-map.png',await toPng())}catch(e){say('The picture could not be made here. Try Save SVG.')}};
 

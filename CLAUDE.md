@@ -52,6 +52,7 @@ Unofficial, bilingual (Arabic and English) map and route planner for Cairo Metro
 - Arabic pages are right to left: use logical CSS properties (`inset-inline-start`, `padding-inline-start`), not left and right
 - Arabic counting has its own forms for 1, 2, 3 to 10, and 11 and up: use `arN` and `arS` in the planner
 - The map has four language settings: `both` (English first), `both-ar` (Arabic first), `en` and `ar`. When Arabic leads, the legend and prices run right to left. New text on the map must go through `pair()` or check `arLeads()`.
+- The monorail and LRT are in `METRO.rail`, open stops only. They are not metro stations: keep them out of `stations`, the planner and the zones. With every stop shown the map is 3260 wide instead of 2120, so use `map.widthOf(settings)`. Their line shapes are `FULL` in `draw.js`.
 - In `draw.js`, wrap Arabic with `rtl()` so that mixed digits keep their order
 
 ## Design
