@@ -35,5 +35,5 @@ footer{border-top:2px solid var(--line);padding-block:16px 36px;font-size:15px;c
 [role=option] small{display:block;font-size:14px;color:var(--soft)}
 .none{padding:12px 10px;color:var(--soft)}
 .here{border-bottom:2px solid var(--line);border-radius:5px 5px 0 0!important;font-weight:600}.here svg{flex:none;color:var(--link)}
-#where{margin:10px 0 0;font-size:16px;font-weight:500}#where:empty{display:none}
+#where{margin:10px 0 0;font-size:16px;font-weight:500}#where:empty{display:none}#where span{display:block}.far{flex:none;font-size:16px;font-weight:600}
 .b{flex:none;display:inline-block;min-width:36px;padding:2px 6px;border-radius:5px;color:#fff;font-weight:700;font-size:16px;line-height:1.35;text-align:center}

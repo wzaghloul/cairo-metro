@@ -232,6 +232,39 @@ test('current location copes with refusal, no signal, distance and a change of m
   const late = await useLocation({ at: [29.85, 31.33], change: true }); assert.deepEqual([late.from, late.says], ['Opera', '']);
 });
 
+test('coordinates and Google Maps links are understood in every usual form', async () => {
+  const at = [30.0444, 31.2357], good = ['30.0444, 31.2357', '30.0444 31.2357', '(30.0444,31.2357)', '٣٠٫٠٤٤٤، ٣١٫٢٣٥٧', '30.0444° N, 31.2357° E', 'N30.0444 E31.2357', '31.2357E, 30.0444N', '30.0444 شمالًا، 31.2357 شرقًا',
+    `30°02'39.8"N 31°14'08.5"E`, `30°02′39.8″N, 31°14′08.5″E`, `30° 2' 39.8" N 31° 14' 8.5" E`, `30°02'39.8"N31°14'08.5"E`, `30°2.664'N 31°14.142'E`, `\u200e30°02'39.8"N 31°14'08.5"E`, `30°02'39.8" 31°14'08.5"`, `30°02'39.8''N 31°14'08.5''E`,
+    'geo:30.0444,31.2357?z=17', 'https://www.google.com/maps?q=30.0444,31.2357', 'https://maps.google.com/?q=30.0444,31.2357&z=15', 'https://www.google.com/maps/search/?api=1&query=30.0444%2C31.2357',
+    'https://www.google.com/maps/search/30.0444,+31.2357?entry=tts', 'https://www.google.com.eg/maps/@30.0444,31.2357,17z', `https://www.google.com/maps/place/30%C2%B002'39.8%22N+31%C2%B014'08.5%22E/@30.1,31.5,17z`,
+    'https://www.google.com/maps/place/Tahrir+Square/@30.1,31.5,17z/data=!3m1!4b1!4m6!3m5!1s0x145840c7:0x2a!8m2!3d30.0444!4d31.2357!16s', 'https://www.google.com/maps/dir/30.1,31.4/30.0444,31.2357/@30.07,31.3,13z',
+    'https://www.google.com/maps/dir/A/B/@30.07,31.3,13z/data=!4m9!1m2!1m1!1s0x1!1m5!1m1!1s0x2!2m2!1d31.2357!2d30.0444!3e3', 'https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3453.6!2d31.2357!3d30.0444!2m3', 'Tahrir Square https://maps.google.com/?q=30.0444,31.2357'];
+  const other = { 'https://maps.app.goo.gl/AbC123': { short: true }, 'https://goo.gl/maps/AbC123': { short: true }, 'https://www.google.com/maps/place/Tahrir+Square': { empty: true }, '30.0444': null, '30 31': null, '95.5, 31.2': null, '30.5N 31.5N': null, 'R1 District': null, 'الجيزة': null, 'شرق النيل': null, 'https://example.com/?q=30.1,31.2': null, '-30.5, 31.2': { p: [-30.5, 31.2] } };
+  const got = await site.visit(PAGE, { args: [good, Object.keys(other)] }, ({ win: { STATIONS: s }, args }) => args.map(a => a.map(s.place)));
+  good.forEach((t, i) => assert.ok(got[0][i]?.p && got[0][i].p.every((x, j) => Math.abs(x - at[j]) < .0002), `${t} gives ${JSON.stringify(got[0][i])}`));
+  assert.deepEqual(got[1], Object.values(other));
+});
+
+test('a pasted place lists the three nearest stations, and the distance stays visible', async () => {
+  const places = [[31.2, 29.92], 'https://maps.app.goo.gl/AbC123', 'https://www.google.com/maps/place/Giza'];
+  for (const lang of ['en', 'ar']) {
+    const r = await site.visit('index.html', { width: 390, storage: { ...saved({ from: 'Giza', to: 'Maadi' }), 'cairo-metro-lang': lang }, args: places.map(String) }, async page => {
+      const $ = i => page.doc.getElementById(i), type = (id, t) => { $(id).focus(); $(id).value = t; $(id).dispatchEvent(new page.win.Event('input')); }, enter = id => $(id).dispatchEvent(new page.win.KeyboardEvent('keydown', { key: 'Enter', cancelable: true }));
+      const rows = id => [...$(id + '-l').querySelectorAll('[data-n]')].filter(e => e.dataset.n !== '#here'), out = {};
+      type('to', '30.0444, 31.2357'); out.list = rows('to').map(e => [e.dataset.n, e.querySelector('.far').textContent]); enter('to'); out.to = $('to').value;
+      type('from', `30°02'15.0"N 31°12'41.4"E`); rows('from')[1].click(); out.from = $('from').value; out.says = [...$('where').children].map(e => e.textContent);
+      out.none = page.args.map(t => { type('from', t); return [rows('from').length, $('from-l').querySelector('.none').textContent]; }); $('from').blur(); out.kept = $('where').children.length;
+      type('to', 'giza'); out.plain = rows('to')[0].querySelector('.far') === null; enter('to'); out.after = [...$('where').children].length;
+      out.fits = page.doc.documentElement.scrollWidth <= page.win.innerWidth; return out;
+    });
+    const name = n => { const s = METRO.stations.find(s => s.en === n); return lang === 'ar' ? s.ar : n; };
+    assert.equal(r.list.length, 3); assert.equal(r.list[0][0], 'Sadat'); for (const [, d] of r.list) assert.match(d, lang === 'ar' ? /^\d+ متر|كم$/ : /^\d+(\.\d)? k?m$/);
+    assert.equal(r.to, name('Sadat')); assert.equal(r.says.length, 2); assert.ok(r.says[0].includes(r.from) && r.says[1].includes(r.to)); if (lang === 'en') assert.match(r.says[1], /^Sadat is about \d+ m from the place you entered, in a straight line/);
+    assert.deepEqual(r.none.map(x => x[0]), [0, 0, 0]); if (lang === 'en') r.none.forEach((x, i) => assert.match(x[1], [/too far/, /Short Google Maps links/, /no coordinates/][i]));
+    assert.deepEqual([r.kept, r.after, r.plain, r.fits], [2, 1, true, true]);
+  }
+});
+
 test('each station is the nearest one to itself', async () => {
   const wrong = await site.visit(PAGE, { args: [...METRO.stations, ...MR.stops, ...LRT.stops].map(s => [key(s), s.geo]) }, ({ win: { metro: m }, args }) => args.filter(([n, g]) => m.nearest(g).n !== n).map(a => a[0]));
   assert.deepEqual(wrong, []);

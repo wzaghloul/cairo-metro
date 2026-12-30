@@ -31,7 +31,7 @@ const runner = async () => {
     const job = await (await fetch('/next')).json();
     let answer;
     try {
-      localStorage.clear();
+      localStorage.clear(); sessionStorage.clear();
       for (const [k, v] of Object.entries(job.storage)) localStorage.setItem(k, v);
       const frame = document.createElement('iframe');
       frame.style.cssText = `border:0;width:${job.width}px;height:${job.height}px`;

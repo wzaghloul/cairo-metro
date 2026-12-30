@@ -53,6 +53,10 @@ It picks the fewest changes first, then the fewest stops. Line 3 is treated as t
 
 Other routes are offered below it when they are cheaper, faster or shorter. The way to the New Capital by LRT, for example, is slower than the monorail but much cheaper.
 
+## Searching by place
+
+Both station boxes also accept coordinates, such as `30.0444, 31.2357` or `30°02'39.8"N 31°14'08.5"E`, and Google Maps links. The three nearest stations are listed with their distance in a straight line. Everything is worked out on the device, so short links (`maps.app.goo.gl`) do not work: they do not contain the coordinates.
+
 ## Is a pass worth it?
 
 The "Regular trip?" section compares single tickets with a monthly pass for the route shown. A monthly pass covers 60 trips in 30 days, and any trips beyond that are priced as single tickets. Riders with a disability are compared on the 3-month pass, because no monthly price was found for them.
