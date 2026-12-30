@@ -11,6 +11,9 @@ A bilingual (Arabic and English) schematic map of Cairo Metro Lines 1 to 3, and 
 
 - `data/metro.js`: every station, zone, landmark, logo and price. The planner and both maps read this one file
 - `index.html`: the home page
+- `site/version.js` and `CHANGELOG.md`: the version, and what changed in each one
+- `site/place.js`: reads coordinates and Google Maps links
+- `worker/index.mjs`: the only server code, which opens short Google Maps links
 - `site/stations.js`: the station search boxes, shared by the home page and the planner
 - `planner/index.html`: the route planner. A link can open a trip, for example `planner/?from=Dokki&to=Giza`
 - `map/index.html`: five maps (standard, full network, simple, zones and passes, visitor), each in its own section with zoom and downloads. A link can open one, for example `map/#visitor`
@@ -55,7 +58,7 @@ Other routes are offered below it when they are cheaper, faster or shorter. The 
 
 ## Searching by place
 
-Both station boxes also accept coordinates, such as `30.0444, 31.2357` or `30°02'39.8"N 31°14'08.5"E`, and Google Maps links. The three nearest stations are listed with their distance in a straight line. Everything is worked out on the device, so short links (`maps.app.goo.gl`) do not work: they do not contain the coordinates.
+Both station boxes also accept coordinates, such as `30.0444, 31.2357` or `30°02'39.8"N 31°14'08.5"E`, and Google Maps links. The three nearest stations are listed with their distance in a straight line. This is worked out on the device, except for short links (`maps.app.goo.gl`): a page cannot open those, so `worker/index.mjs` does it on Cloudflare. It opens only Google's short links, returns the coordinates, and stores and logs nothing. Some short links hold only the ID of a place and no coordinates. The page then says so.
 
 ## Is a pass worth it?
 

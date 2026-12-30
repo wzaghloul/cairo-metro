@@ -8,6 +8,7 @@
 <link rel="icon" href="../site/icon.svg">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800&family=Fira+Sans+Condensed:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="../site/site.css">
+<script src="../site/version.js"></script>
 <script src="../site/site.js"></script>
 <script src="../data/metro.js"></script>
 <script src="../map-maker/fonts.js"></script>
@@ -34,8 +35,8 @@ summary div{flex:1}summary svg{flex:none}details[open] summary svg{transform:rot
 #hint{position:absolute;inset-inline-start:12px;bottom:12px;margin:0;padding:8px 14px;border-radius:8px;background:#12284c;color:#fff;font-size:17px;font-weight:600}
 #hint[hidden]{display:none}@media(hover:none),(max-width:700px){#hint{display:none}}
 /* Printing, and tools/export-map.mjs, use the open map alone at full size. The script sets --w and the paper size. */
-@media print{body{background:#fff}header,summary,.save,.zoom,#hint,details:not([open]){display:none}main{max-width:none;padding:0}details{border:0}#stage,#view{position:static;overflow:visible;display:block;height:auto;min-height:0;margin:0;border:0;border-radius:0}#view svg{width:var(--w)!important;height:3000px!important;margin:0}}
-.export body{background:#fff}.export :is(header,summary,.save,.zoom,#hint,details:not([open])){display:none}.export main{max-width:none;margin:0;padding:0}.export details{border:0}.export :is(#stage,#view){position:static;overflow:visible;display:block;height:auto;min-height:0;margin:0;border:0;border-radius:0}.export #view svg{width:var(--w)!important;height:3000px!important;margin:0}
+@media print{body{background:#fff}header,footer,summary,.save,.zoom,#hint,details:not([open]){display:none}main{max-width:none;padding:0}details{border:0}#stage,#view{position:static;overflow:visible;display:block;height:auto;min-height:0;margin:0;border:0;border-radius:0}#view svg{width:var(--w)!important;height:3000px!important;margin:0}}
+.export body{background:#fff}.export :is(header,footer,summary,.save,.zoom,#hint,details:not([open])){display:none}.export main{max-width:none;margin:0;padding:0}.export details{border:0}.export :is(#stage,#view){position:static;overflow:visible;display:block;height:auto;min-height:0;margin:0;border:0;border-radius:0}.export #view svg{width:var(--w)!important;height:3000px!important;margin:0}
 </style>
 <style id="paper"></style>
 <script>if(/^#export=/.test(location.hash))document.documentElement.classList.add('export')</script>

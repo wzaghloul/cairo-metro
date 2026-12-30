@@ -1,5 +1,5 @@
 // Every station of the metro, monorail and LRT, and the search boxes for choosing one.
-// Used by the home page and the planner. Load it after site.js and data/metro.js.
+// Used by the home page and the planner. Load it after site.js, place.js and data/metro.js.
 //   const boxes = STATIONS.boxes({ get: id => trip[id], set: (id, name) => { … } });   fills #box-from and #box-to
 window.STATIONS = (() => {
   // ---------- stations ----------
@@ -47,38 +47,6 @@ window.STATIONS = (() => {
   const nearest = p => nearby(p, 1)[0], MOST_KM = 25;
   const far = x => x < 1 ? [`${Math.max(50, Math.round(x * 20) * 50)} m`, `${Math.max(50, Math.round(x * 20) * 50)} متر`] : [`${x.toFixed(1)} km`, `${x.toFixed(1)} كم`];
 
-  // ---------- coordinates and Google Maps links ----------
-  // Reads "30.0444, 31.2357", "30.0444° N, 31.2357° E", "30°02'39.8\"N 31°14'08.5\"E" and Arabic digits. Gives [latitude, longitude] or null.
-  const plain = t => t.replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '').replace(/[٠-٩]/g, c => c.charCodeAt() - 1632).replace(/٫/g, '.').replace(/[،؛;]/g, ',').replace(/−/g, '-')
-    .replace(/شمال[اً]*/g, 'N').replace(/جنوب[اً]*/g, 'S').replace(/شرق[اً]*/g, 'E').replace(/غرب[اً]*/g, 'W').replace(/[شجقغ]/g, c => 'NSEW'['شجقغ'.indexOf(c)]).replace(/[º˚]/g, '°').replace(/''|[″“”]/g, '"').replace(/[′’‘`´]/g, "'").trim();
-  const inRange = (a, b) => Math.abs(a) <= 90 && Math.abs(b) <= 180 ? [a, b] : null;
-  const coords = text => {
-    let t = plain(text); if (/^\(?\s*[-+\d]/.test(t)) t = t.replace(/(["'°\d]\s*[NSEW])(?=\d)/gi, '$1 '); // 30°2'N31°14'E
-    const N = '(\\d+(?:\\.\\d+)?)', one = `([NSEW])?\\s*([-+])?${N}\\s*(?:°\\s*(?:${N}\\s*'\\s*(?:${N}\\s*"\\s*)?)?)?([NSEW])?`;
-    const m = t.match(new RegExp(`^\\(?\\s*${one}(\\s*,\\s*|\\s+)${one}\\s*\\)?$`, 'i')); if (!m) return null;
-    if (!/[.,°NSEW]/i.test(t)) return null; // two bare whole numbers are not a place
-    const read = ([before, sign, d, min = 0, sec = 0, after]) => {
-      const side = (before || after || '').toUpperCase(); if (before && after || min >= 60 || sec >= 60) return null;
-      return { v: (+d + min / 60 + sec / 3600) * (sign === '-' || side === 'S' || side === 'W' ? -1 : 1), axis: /[NS]/.test(side) ? 'lat' : /[EW]/.test(side) ? 'lng' : '' };
-    };
-    const a = read(m.slice(1, 7)), b = read(m.slice(8, 14)); if (!a || !b || a.axis && a.axis === b.axis) return null;
-    return a.axis === 'lng' || b.axis === 'lat' ? inRange(b.v, a.v) : inRange(a.v, b.v);
-  };
-  // What the text says about a place: { p: [latitude, longitude] }, { short: true } or { empty: true } for a link without coordinates, or null.
-  const place = text => {
-    const link = text.match(/(?:https?:\/\/|geo:|(?:www\.)?(?:maps\.)?google\.|maps\.app\.goo\.gl|goo\.gl)\S*/i)?.[0];
-    if (!link) { const p = coords(text); return p && { p }; }
-    if (/^(https?:\/\/)?(maps\.app\.goo\.gl|goo\.gl\/maps|g\.co)\b/i.test(link)) return { short: true };
-    if (!/^geo:|^(https?:\/\/)?((www|maps)\.)?google\.[a-z.]+(\/maps|\/?\?|\/)/i.test(link)) return null;
-    let u = link; try { u = decodeURIComponent(link.replace(/\+/g, ' ')); } catch {}
-    const D = '(-?\\d+(?:\\.\\d+)?)', last = (re, swap) => { const m = [...u.matchAll(new RegExp(re, 'g'))].at(-1); return m && (swap ? inRange(+m[2], +m[1]) : inRange(+m[1], +m[2])); };
-    const p = last(`!3d${D}!4d${D}`) || last(`!2d${D}!3d${D}`, true) || last(`!1d${D}!2d${D}`, true) // the pin, an embedded map, then the end of a route
-      || last(`[?&](?:q|query|ll|destination|daddr|center|sll)=(?:loc:)?\\s*${D}\\s*,\\s*${D}`) || last(`^geo:${D},${D}`)
-      || u.split(/[?#]/)[0].split('/').reverse().map(x => x[0] === '@' ? null : coords(x)).find(Boolean) // written in the address itself
-      || last(`@${D},${D}`); // the middle of the map
-    return p ? { p } : { empty: true };
-  };
-
   // ---------- the two search boxes ----------
   const HERE = '#here', LABEL = { from: ['From', 'من'], to: ['To', 'إلى'] }, HERE_TEXT = ['Use current location', 'استخدم موقعي الحالي'];
   const TARGET = '<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>';
@@ -109,6 +77,11 @@ window.STATIONS = (() => {
           : ['Your location could not be found. Type a station instead.', 'تعذر تحديد موقعك. اكتب اسم المحطة.']);
       }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
     };
+    // Short links have to be opened by our server (worker/index.mjs), because a page cannot. Each link is asked for once.
+    const opened = {};
+    const unshorten = async link => {
+      try { const r = await fetch('/api/place', { method: 'POST', body: link, signal: AbortSignal.timeout?.(12000) }), x = r.ok && await r.json(); return x?.p || x?.empty ? x : { failed: true }; } catch { return { failed: true }; }
+    };
     const combo = id => {
       $('box-' + id).innerHTML = `<label for="${id}"></label><input id="${id}" role="combobox" aria-expanded="false" aria-controls="${id}-l" aria-autocomplete="list" autocomplete="off" autocorrect="off" spellcheck="false" dir="auto"><ul id="${id}-l" role="listbox" hidden></ul>`;
       const inp = $(id), ul = $(id + '-l'); let items = [], at = -1, near = null; // near: distances, when the text is a place rather than a name
@@ -120,10 +93,16 @@ window.STATIONS = (() => {
       const row = (n, i) => n === HERE ? `<li role="option" class="here" id="${id}-o${i}" data-n="${n}">${TARGET}<span class="n">${pick(...HERE_TEXT)}<small>${second(...HERE_TEXT)}</small></span></li>`
         : `<li role="option" id="${id}-o${i}" data-n="${n}"><span class="n">${nm(n)}<small>${second(n, ST[n].ar)}</small></span>${near ? `<b class="far">${pick(...far(near[n]))}</b>` : ''}${ST[n].ls.map(badge).join('')}</li>`;
       const open = q => {
-        const spot = place(q), close3 = spot?.p && nearby(spot.p, 3), away = close3 && close3[0].km > MOST_KM; near = close3 && !away ? Object.fromEntries(close3.map(x => [x.n, x.km])) : null;
+        let spot = readPlace(q);
+        if (spot?.short) {
+          const { link } = spot; spot = opened[link] || { wait: true };
+          if (!opened[link]) { opened[link] = spot; unshorten(link).then(x => { opened[link] = x; if (inp.value === q && !ul.hidden) open(q); if (x.failed) delete opened[link]; }); }
+        }
+        const close3 = spot?.p && nearby(spot.p, 3), away = close3 && close3[0].km > MOST_KM; near = close3 && !away ? Object.fromEntries(close3.map(x => [x.n, x.km])) : null;
         const found = near ? Object.keys(near) : spot ? [] : search(q), first = id === 'from' && canLocate ? 1 : 0; items = first ? [HERE, ...found] : found; at = found.length && q ? first : -1; // Enter still picks the best match
         const none = away ? pick(`That place is too far from the network. The nearest station is ${close3[0].n}, ${far(close3[0].km)[0]} away.`, `هذا المكان بعيد عن الشبكة. أقرب محطة هي ${ST[close3[0].n].ar}، على بُعد ${far(close3[0].km)[1]}.`)
-          : spot?.short ? pick('Short Google Maps links hide the coordinates. Open the link, press and hold on the place, then copy the coordinates here.', 'روابط خرائط جوجل القصيرة لا تُظهر الإحداثيات. افتح الرابط، واضغط مطولًا على المكان، ثم انسخ الإحداثيات هنا.')
+          : spot?.wait ? pick('Opening the link…', 'جارٍ فتح الرابط…')
+          : spot?.failed ? pick('This short link could not be opened. Open it yourself, press and hold on the place, then copy the coordinates here.', 'تعذر فتح هذا الرابط القصير. افتحه بنفسك، واضغط مطولًا على المكان، ثم انسخ الإحداثيات هنا.')
           : spot ? pick('This link has no coordinates in it. In Google Maps, press and hold on the place, then copy the coordinates here.', 'لا توجد إحداثيات في هذا الرابط. في خرائط جوجل، اضغط مطولًا على المكان، ثم انسخ الإحداثيات هنا.')
           : pick(`No station matches “${esc(q)}”. Try another spelling, or Arabic.`, `لا توجد محطة باسم «${esc(q)}». جرّب كتابة أخرى أو بالإنجليزية.`);
         const tip = q ? '' : `<li class="none">${pick('You can also paste coordinates or a Google Maps link.', 'يمكنك أيضًا لصق إحداثيات أو رابط من خرائط جوجل.')}</li>`;
@@ -158,5 +137,5 @@ window.STATIONS = (() => {
     refresh();
     return { refresh, quiet };
   };
-  return { ST, names, search, nearest, place, nm, badge, boxes };
+  return { ST, names, search, nearest, place: readPlace, nm, badge, boxes };
 })();

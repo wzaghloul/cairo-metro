@@ -20,7 +20,7 @@ h1{margin:0;font-size:34px;line-height:1.05;font-weight:700}
 .bar nav a:hover{border-bottom-color:#8fa3c4}.bar nav a[aria-current]{border-bottom-color:#fff}
 #lang{flex:none;display:flex;align-items:center;gap:4px;height:44px;padding:4px;border:2px solid #fff;border-radius:8px;background:none;color:#fff;font-size:17px;font-weight:700;line-height:1.4;cursor:pointer}
 #lang span{padding:4px 9px;border-radius:4px}#lang [lang=ar]{font-size:15px;line-height:1.6}#lang .on{background:#fff;color:#12284c}
-footer{border-top:2px solid var(--line);padding-block:16px 36px;font-size:15px;color:var(--soft)}
+#version{margin-top:6px}#version a{color:inherit}footer{border-top:2px solid var(--line);padding-block:16px 36px;font-size:15px;color:var(--soft)}
 @media(max-width:420px){h1{font-size:30px}.bar{column-gap:6px}.bar nav{gap:0 11px}.bar nav a{font-size:16px}[lang=ar] .bar nav{gap:0 8px}[lang=ar] .bar nav a{font-size:14px}[lang=ar] #lang span{padding-inline:4px}#lang{font-size:15px;gap:0}#lang span{padding:4px 7px}#lang [lang=ar]{font-size:14px}}
 
 /* The station search boxes, see stations.js */

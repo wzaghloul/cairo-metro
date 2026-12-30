@@ -142,3 +142,16 @@ test('a link opens its map, and changing the language keeps it', async () => {
   });
   assert.deepEqual(r, [['visitor', 'cairo-metro-map-visitor.pdf'], ['visitor', 'cairo-metro-map-visitor-ar.pdf']]);
 });
+
+test('every page shows the version', async () => {
+  const { number } = createRequire(import.meta.url)('../site/version.js');
+  for (const page of [...PAGES, 'map-maker/index.html']) for (const lang of page.startsWith('map-maker') ? ['en'] : ['en', 'ar']) {
+    const r = await site.visit(page, { width: 390, storage: { 'cairo-metro-lang': lang } }, async ({ win, doc, wait }) => {
+      await wait(() => doc.querySelector('#version a'), 'the version'); const v = doc.getElementById('version');
+      const local = v.textContent; win.eval("VERSION.commit='abc1234';VERSION.date='2026-12-30T12:00:00Z'"); return { n: doc.querySelectorAll('#version').length, local, href: v.querySelector('a').href, live: win.eval(`VERSION.html(${doc.documentElement.lang === 'ar'})`).replace(/<[^>]+>/g, ''), fits: doc.documentElement.scrollWidth <= win.innerWidth };
+    });
+    assert.deepEqual([r.n, r.href, r.fits], [1, `https://github.com/wzaghloul/cairo-metro/releases/tag/v${number}`, true], page);
+    assert.equal(r.local, lang === 'ar' ? `الإصدار ${number} · نسخة محلية` : `Version ${number} · local copy`, page);
+    assert.match(r.live, lang === 'ar' ? /abc1234 · 30 ديسمبر 2026/ : /abc1234 · 30 December 2026/);
+  }
+});

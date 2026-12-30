@@ -239,14 +239,15 @@ test('coordinates and Google Maps links are understood in every usual form', asy
     'https://www.google.com/maps/search/30.0444,+31.2357?entry=tts', 'https://www.google.com.eg/maps/@30.0444,31.2357,17z', `https://www.google.com/maps/place/30%C2%B002'39.8%22N+31%C2%B014'08.5%22E/@30.1,31.5,17z`,
     'https://www.google.com/maps/place/Tahrir+Square/@30.1,31.5,17z/data=!3m1!4b1!4m6!3m5!1s0x145840c7:0x2a!8m2!3d30.0444!4d31.2357!16s', 'https://www.google.com/maps/dir/30.1,31.4/30.0444,31.2357/@30.07,31.3,13z',
     'https://www.google.com/maps/dir/A/B/@30.07,31.3,13z/data=!4m9!1m2!1m1!1s0x1!1m5!1m1!1s0x2!2m2!1d31.2357!2d30.0444!3e3', 'https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3453.6!2d31.2357!3d30.0444!2m3', 'Tahrir Square https://maps.google.com/?q=30.0444,31.2357'];
-  const other = { 'https://maps.app.goo.gl/AbC123': { short: true }, 'https://goo.gl/maps/AbC123': { short: true }, 'https://www.google.com/maps/place/Tahrir+Square': { empty: true }, '30.0444': null, '30 31': null, '95.5, 31.2': null, '30.5N 31.5N': null, 'R1 District': null, 'الجيزة': null, 'شرق النيل': null, 'https://example.com/?q=30.1,31.2': null, '-30.5, 31.2': { p: [-30.5, 31.2] } };
+  const other = { 'https://maps.app.goo.gl/AbC123': { short: true, link: 'https://maps.app.goo.gl/AbC123' }, 'Cairo Tower http://goo.gl/maps/AbC123': { short: true, link: 'https://goo.gl/maps/AbC123' }, 'maps.app.goo.gl/AbC?g_st=ic': { short: true, link: 'https://maps.app.goo.gl/AbC?g_st=ic' },
+    'https://maps.google.com/?q=Egyptian+Museum&ftid=0x1458b14d72adf029:0x9a38f9bbb6edbfe4&entry=gps': { empty: true }, 'https://www.google.com/maps/place/Tahrir+Square': { empty: true }, '30.0444': null, '30 31': null, '95.5, 31.2': null, '30.5N 31.5N': null, 'R1 District': null, 'الجيزة': null, 'شرق النيل': null, 'https://example.com/?q=30.1,31.2': null, '-30.5, 31.2': { p: [-30.5, 31.2] } };
   const got = await site.visit(PAGE, { args: [good, Object.keys(other)] }, ({ win: { STATIONS: s }, args }) => args.map(a => a.map(s.place)));
   good.forEach((t, i) => assert.ok(got[0][i]?.p && got[0][i].p.every((x, j) => Math.abs(x - at[j]) < .0002), `${t} gives ${JSON.stringify(got[0][i])}`));
   assert.deepEqual(got[1], Object.values(other));
 });
 
 test('a pasted place lists the three nearest stations, and the distance stays visible', async () => {
-  const places = [[31.2, 29.92], 'https://maps.app.goo.gl/AbC123', 'https://www.google.com/maps/place/Giza'];
+  const places = [[31.2, 29.92], 'https://www.google.com/maps/place/Giza'];
   for (const lang of ['en', 'ar']) {
     const r = await site.visit('index.html', { width: 390, storage: { ...saved({ from: 'Giza', to: 'Maadi' }), 'cairo-metro-lang': lang }, args: places.map(String) }, async page => {
       const $ = i => page.doc.getElementById(i), type = (id, t) => { $(id).focus(); $(id).value = t; $(id).dispatchEvent(new page.win.Event('input')); }, enter = id => $(id).dispatchEvent(new page.win.KeyboardEvent('keydown', { key: 'Enter', cancelable: true }));
@@ -260,9 +261,21 @@ test('a pasted place lists the three nearest stations, and the distance stays vi
     const name = n => { const s = METRO.stations.find(s => s.en === n); return lang === 'ar' ? s.ar : n; };
     assert.equal(r.list.length, 3); assert.equal(r.list[0][0], 'Sadat'); for (const [, d] of r.list) assert.match(d, lang === 'ar' ? /^\d+ متر|كم$/ : /^\d+(\.\d)? k?m$/);
     assert.equal(r.to, name('Sadat')); assert.equal(r.says.length, 2); assert.ok(r.says[0].includes(r.from) && r.says[1].includes(r.to)); if (lang === 'en') assert.match(r.says[1], /^Sadat is about \d+ m from the place you entered, in a straight line/);
-    assert.deepEqual(r.none.map(x => x[0]), [0, 0, 0]); if (lang === 'en') r.none.forEach((x, i) => assert.match(x[1], [/too far/, /Short Google Maps links/, /no coordinates/][i]));
+    assert.deepEqual(r.none.map(x => x[0]), [0, 0]); if (lang === 'en') r.none.forEach((x, i) => assert.match(x[1], [/too far/, /no coordinates/][i]));
     assert.deepEqual([r.kept, r.after, r.plain, r.fits], [2, 1, true, true]);
   }
+});
+
+test('a short link is opened by the server once, and says so when that fails', async () => {
+  const r = await site.visit(PAGE, { width: 390 }, async ({ win, doc, wait }) => {
+    const $ = i => doc.getElementById(i), type = t => { $('to').focus(); $('to').value = t; $('to').dispatchEvent(new win.Event('input')); }, rows = () => [...$('to-l').querySelectorAll('[data-n]')].map(e => e.dataset.n), none = () => $('to-l').querySelector('.none')?.textContent || '';
+    const asked = [], answer = { a: { p: [30.0444, 31.2357] }, b: { empty: true } }; win.fetch = async (url, o) => { asked.push([url, o.method, o.body]); const x = answer[o.body.at(-1)]; if (!x) throw new Error('offline'); return new win.Response(JSON.stringify(x)); };
+    const out = {}; type('Tahrir https://maps.app.goo.gl/a'); out.first = none(); await wait(() => rows().length, 'the stations'); out.rows = rows(); type(''); type('https://maps.app.goo.gl/a'); out.again = rows();
+    $('to').dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Enter', cancelable: true })); out.to = $('to').value; out.says = $('where').textContent;
+    type('https://maps.app.goo.gl/b'); await wait(() => !/Opening/.test(none()), 'the answer'); out.empty = none(); type('https://maps.app.goo.gl/c'); await wait(() => !/Opening/.test(none()), 'the answer'); out.failed = none(); out.asked = asked; return out;
+  });
+  assert.match(r.first, /Opening the link/); assert.equal(r.rows[0], 'Sadat'); assert.equal(r.rows.length, 3); assert.deepEqual(r.again, r.rows); assert.equal(r.to, 'Sadat'); assert.match(r.says, /in a straight line/);
+  assert.match(r.empty, /no coordinates/); assert.match(r.failed, /could not be opened/); assert.deepEqual(r.asked, ['a', 'b', 'c'].map(x => ['/api/place', 'POST', 'https://maps.app.goo.gl/' + x]));
 });
 
 test('each station is the nearest one to itself', async () => {

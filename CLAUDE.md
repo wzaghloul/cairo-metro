@@ -46,7 +46,8 @@ Unofficial, bilingual (Arabic and English) map and route planner for Cairo Metro
 - A monthly pass covers 60 trips in 30 days. Extra trips are priced as single tickets.
 - Riders with a disability are compared on the 3-month pass
 - Location: ask for permission only when a rider picks "Use current location". Never send or save the position.
-- `STATIONS.place()` reads coordinates and Google Maps links on the device. Only the chosen station and its distance are kept, for the visit, never the coordinates
+- `site/place.js` reads coordinates and Google Maps links on the device. Only short links go to `worker/index.mjs`, which must never open any other address, store or log anything. Never take a position from a Google place ID: it is wrong by kilometres
+- Of a pasted place, only the chosen station and its distance are kept, for the visit, never the coordinates
 - Travel times are estimates from `METRO.times`, always shown with "~" or "about", without the wait for the first train
 - The starting station counts towards a fare: 9 stops is 10 stations. The shortest route sets the price, even when the route shown is longer. Both were checked against cairometro.gov.eg on 23 December 2026.
 
@@ -89,6 +90,7 @@ Unofficial, bilingual (Arabic and English) map and route planner for Cairo Metro
 ## Committing
 
 - Always commit and push finished changes without asking first. Group them into commits that each do one thing.
+- Every change to the site gets a new version: change `site/version.js` and add the notes to `CHANGELOG.md` in the same push. Patch for corrections, minor for something new, major when links, files or settings that people use stop working. GitHub creates the tag and release
 - Commit as `24667125+wzaghloul@users.noreply.github.com`, never a real email address
 - A push to `main` publishes the site, so run the tests before pushing and check the live site after
 

@@ -1,4 +1,5 @@
-# Tests every change. When a change on main passes, the site is published to Cloudflare.
+# Tests every change. When a change on main passes, the site is published to Cloudflare,
+# and a new version number in site/version.js becomes a GitHub release.
 name: Test and publish
 
 on:
@@ -54,3 +55,26 @@ jobs:
         run: |
           node tools/build-site.mjs
           npx --yes wrangler@4.177.0 deploy
+
+  # Creates the GitHub release when the version in site/version.js is new.
+  release:
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="v$(node tools/release-notes.mjs --version)"
+          if gh release view "$tag" >/dev/null 2>&1; then echo "$tag is already released"; exit 0; fi
+          node tools/release-notes.mjs > /tmp/notes.md
+          gh release create "$tag" --target "$GITHUB_SHA" --title "$tag" --notes-file /tmp/notes.md
