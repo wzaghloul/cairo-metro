@@ -13,10 +13,11 @@ A bilingual (Arabic and English) schematic map of Cairo Metro Lines 1 to 3, and 
 - `index.html`: the home page
 - `site/stations.js`: the station search boxes, shared by the home page and the planner
 - `planner/index.html`: the route planner. A link can open a trip, for example `planner/?from=Dokki&to=Giza`
-- `map/index.html`: the standard map, with zoom and downloads
+- `map/index.html`: five maps (standard, full network, simple, zones and passes, visitor), each in its own section with zoom and downloads. A link can open one, for example `map/#visitor`
+- `map/maps.js`: which five maps there are and what each one shows
 - `about/index.html`: sources, privacy and how to report a mistake
 - `site/`: the menu, language setting and styles that these pages share
-- `map/cairo-metro-map.pdf` and `.png`: the standard map for printing or sharing
+- `map/cairo-metro-map*.pdf` and `.png`: the five maps for printing or sharing. Names ending in `-ar` put Arabic first
 - `map-maker/index.html`: makes custom versions of the map. Switch zones, landmarks and each kind of logo on or off, show the monorail and LRT as connections only or with all their stops, pick English first, Arabic first or a single language, and save as PNG or SVG. It is online, but the site does not link to it
 - `map-maker/draw.js`: draws the map, for both the map page and the map maker
 - `map-maker/fonts.js`: Fira Sans Condensed and Cairo, embedded so that saved maps keep their lettering
@@ -29,7 +30,7 @@ Open any `index.html` in a browser. Nothing needs installing, and it works offli
 
 1. Edit `data/metro.js`
 2. Run `node tools/check.mjs` to catch mistakes
-3. Run `node tools/export-map.mjs` to rebuild the PDF and PNG (needs Node.js, and Chrome or Edge)
+3. Run `node tools/export-map.mjs` to rebuild every PDF and PNG (needs Node.js, and Chrome or Edge)
 4. Run `node --test` to check that everything still works
 
 The web pages pick up the change by themselves.

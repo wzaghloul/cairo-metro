@@ -10,13 +10,14 @@ Unofficial, bilingual (Arabic and English) map and route planner for Cairo Metro
 - `site/site.js`: menu and language (`SITE`), loaded in `<head>` by every page except the map maker. `site/site.css`: shared colours, type and header
 - `site/stations.js`: all stations by name (`STATIONS.ST`), search, nearest station and the two search boxes, shared by the home page and the planner. Change the boxes here, never in one page
 - `planner/index.html`: route planner and pass calculator
-- `map/index.html`: the standard map, which is the map maker's default settings, with zoom and downloads. `#export` shows the map alone, for `export-map.mjs`
-- `map/cairo-metro-map.pdf`, `.png`: exports, never edited by hand
+- `map/index.html`: five maps, one expandable section each, with zoom and downloads. They follow the page language: `both` in English, `both-ar` in Arabic. `#export=visitor-ar` shows one map alone, for `export-map.mjs`
+- `map/maps.js`: the five maps and their switches. Add or change a map here, then export again
+- `map/cairo-metro-map*.pdf`, `.png`: exports, two languages for each map, never edited by hand
 - `map-maker/index.html`: custom maps. Online, but linked only from the READMEs. Do not add it to the site
 - `map-maker/draw.js`: draws the map as SVG for both map pages. Line shapes, zone shapes, the Nile and icon drawings are here
 - `map-maker/fonts.js`: embedded fonts, needed for saved SVG and PNG files
 - `tools/check.mjs`: finds mistakes in the data
-- `tools/export-map.mjs`: rebuilds the PDF and PNG with the installed Chrome or Edge
+- `tools/export-map.mjs`: rebuilds every PDF and PNG with the installed Chrome or Edge
 - `tools/browser.mjs`: finds the installed browser, for the export and the tests
 - `tests/*.test.mjs`: tests for the data, planner and maps. `tests/browser.mjs` opens the pages for them
 - `tools/build-site.mjs`: copies the public files to `dist/`. A new page or folder must be added to its `PUBLIC` list to go online
@@ -93,6 +94,6 @@ Unofficial, bilingual (Arabic and English) map and route planner for Cairo Metro
 ## Before committing
 
 - Run `node --test`. It includes `tools/check.mjs`.
-- After any change to the map, run `node tools/export-map.mjs` and look at the PNG
+- After any change to the map, run `node tools/export-map.mjs` and look at the PNGs
 - Never commit tokens, `.env`, `.dev.vars` or anything in `private/`
 - Code is MIT, map images are CC BY 4.0, fonts are OFL. Keep their license files.

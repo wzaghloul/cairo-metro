@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Cairo Metro network map · خريطة مترو القاهرة</title>
-<meta name="description" content="Bilingual Arabic and English map of Cairo Metro Lines 1 to 3, with fare zones, prices and landmarks. Zoom in, or save it as a PDF or picture.">
+<meta name="description" content="Bilingual Arabic and English maps of the Cairo Metro: standard, full network with monorail and LRT stops, simple, fare zones, and visitor. Zoom in, or save one as a PDF or picture.">
 <link rel="icon" href="../site/icon.svg">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800&family=Fira+Sans+Condensed:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="../site/site.css">
@@ -12,48 +12,57 @@
 <script src="../data/metro.js"></script>
 <script src="../map-maker/fonts.js"></script>
 <script src="../map-maker/draw.js"></script>
+<script src="maps.js"></script>
 <style>
-body{display:flex;flex-direction:column;height:100vh;height:100dvh}
-header{flex:none;padding-bottom:12px}.bar{margin-bottom:8px}
-.head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px 16px}
-.save{display:flex;gap:8px}
-.save a{display:flex;align-items:center;min-height:44px;padding:0 14px;border:2px solid #fff;border-radius:8px;color:#fff;text-decoration:none;font-weight:600}
-.save a:hover{background:#fff;color:#12284c}
-main{position:relative;flex:1;min-height:0}
+header .in{max-width:1200px}
+main{max-width:1200px;margin:0 auto;padding:8px 16px 40px}
+details{border-bottom:2px solid var(--line)}
+summary{display:flex;align-items:center;gap:12px;min-height:72px;padding:10px 0;cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary h2{margin:0;font-size:23px;line-height:1.25}summary p{margin:2px 0 0;font-size:17px;color:var(--soft)}
+summary div{flex:1}summary svg{flex:none}details[open] summary svg{transform:rotate(180deg)}
+.save{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px}
+.save a{display:flex;align-items:center;min-height:46px;padding:0 18px;border-radius:8px;background:#d8232a;color:#fff;text-decoration:none;font-weight:700}
+.save a:hover{background:#b91b22}
+#stage{position:relative;height:min(78vh,145vw);height:min(78dvh,145vw);min-height:360px;margin-bottom:20px;border:2px solid var(--line);border-radius:8px;overflow:hidden}
 #view{position:absolute;inset:0;overflow:auto;display:flex;background:light-dark(#dfe3e8,#0e1012);touch-action:pan-x pan-y;cursor:grab}
 #view.held{cursor:grabbing;user-select:none}
 #view svg{flex:none;display:block;margin:0 auto auto;background:#fff}
-.zoom{position:absolute;inset-inline-end:16px;bottom:16px;display:flex;gap:8px}
+.zoom{position:absolute;inset-inline-end:12px;bottom:12px;display:flex;gap:8px}
 .zoom button{width:52px;height:52px;border:0;border-radius:8px;background:#12284c;color:#fff;font-size:26px;font-weight:700;line-height:1;cursor:pointer;box-shadow:0 2px 8px #0005}
 .zoom #fit{font-size:17px}
-#hint{position:absolute;inset-inline-start:16px;bottom:16px;margin:0;padding:8px 14px;border-radius:8px;background:#12284c;color:#fff;font-size:17px;font-weight:600}
+#hint{position:absolute;inset-inline-start:12px;bottom:12px;margin:0;padding:8px 14px;border-radius:8px;background:#12284c;color:#fff;font-size:17px;font-weight:600}
 #hint[hidden]{display:none}@media(hover:none),(max-width:700px){#hint{display:none}}
-/* Printing, and tools/export-map.mjs, use the map alone at full size. */
-@page{size:2120px 3000px;margin:0}
-@media print{body{display:block;height:auto;background:#fff}header,.zoom,#hint{display:none}main,#view{position:static;overflow:visible;display:block}#view svg{width:2120px!important;height:3000px!important;margin:0}}
-.export body{display:block;height:auto;background:#fff}.export header,.export .zoom,.export #hint{display:none}.export main,.export #view{position:static;overflow:visible;display:block}.export #view svg{width:2120px!important;height:3000px!important;margin:0}
+/* Printing, and tools/export-map.mjs, use the open map alone at full size. The script sets --w and the paper size. */
+@media print{body{background:#fff}header,summary,.save,.zoom,#hint,details:not([open]){display:none}main{max-width:none;padding:0}details{border:0}#stage,#view{position:static;overflow:visible;display:block;height:auto;min-height:0;margin:0;border:0;border-radius:0}#view svg{width:var(--w)!important;height:3000px!important;margin:0}}
+.export body{background:#fff}.export :is(header,summary,.save,.zoom,#hint,details:not([open])){display:none}.export main{max-width:none;margin:0;padding:0}.export details{border:0}.export :is(#stage,#view){position:static;overflow:visible;display:block;height:auto;min-height:0;margin:0;border:0;border-radius:0}.export #view svg{width:var(--w)!important;height:3000px!important;margin:0}
 </style>
-<script>if(location.hash==='#export')document.documentElement.classList.add('export')</script>
+<style id="paper"></style>
+<script>if(/^#export=/.test(location.hash))document.documentElement.classList.add('export')</script>
 </head>
 <body>
 <header>
 <script>SITE.bar()</script>
-<div class="in head">
-  <h1><span class="en">Metro map</span><span class="ar">خريطة المترو</span></h1>
-  <div class="save"><a href="cairo-metro-map.pdf" download><span class="en">Save PDF</span><span class="ar">حفظ PDF</span></a><a href="cairo-metro-map.png" download><span class="en">Save picture</span><span class="ar">حفظ صورة</span></a></div>
-</div>
+<div class="in"><h1><span class="en">Metro maps</span><span class="ar">خرائط المترو</span></h1></div>
 </header>
 <main>
-  <div id="view" tabindex="0" dir="ltr"><noscript>The map needs JavaScript. You can open <a href="cairo-metro-map.pdf">the PDF</a> instead.</noscript></div>
-  <p id="hint"><span class="en">Scroll to zoom, drag to move</span><span class="ar">العجلة للتكبير، والسحب للتحريك</span></p>
-  <div class="zoom"><button type="button" id="in">+</button><button type="button" id="out">−</button><button type="button" id="fit"></button></div>
+  <div id="maps"></div>
+  <div id="stage">
+    <div id="view" tabindex="0" dir="ltr"><noscript>The map needs JavaScript. You can open <a href="cairo-metro-map.pdf">the PDF</a> instead.</noscript></div>
+    <p id="hint"><span class="en">Scroll to zoom, drag to move</span><span class="ar">العجلة للتكبير، والسحب للتحريك</span></p>
+    <div class="zoom"><button type="button" id="in">+</button><button type="button" id="out">−</button><button type="button" id="fit"></button></div>
+  </div>
 </main>
 <script>
-// The standard version of the map: the map maker's default settings.
+// One section for each map in maps.js. There is one viewer, which moves into the section that is open.
 {
-const map = createMap(METRO), $ = i => document.getElementById(i), view = $('view');
+const map = createMap(METRO), $ = i => document.getElementById(i), view = $('view'), stage = $('stage');
+// '#visitor' opens that map. '#export=visitor-ar' shows it alone, Arabic first, for tools/export-map.mjs.
+const asked = decodeURIComponent(location.hash.slice(1)).match(/^(export=)?(\w+?)(?:-(en|ar))?$/) || [], find = id => MAPS.find(m => m.id === id);
+let now = find(asked[2]) || MAPS[0], W = map.W, ready = false; // the open map, and how wide its drawing is
+const lang = () => asked[1] ? asked[3] || 'en' : SITE.lang;
 let zoom = 0, view0 = 'open'; // 'open' or 'fit' until someone zooms, so that a resized window keeps the same view
-const wide = () => view.clientWidth / map.W, all = () => Math.min(wide(), view.clientHeight / map.H), phone = () => view.clientWidth < 700, MOST = 2;
+const wide = () => view.clientWidth / W, all = () => Math.min(wide(), view.clientHeight / map.H), phone = () => view.clientWidth < 700, MOST = 2;
 // "Fit" shows the whole map, or its full width on a phone. On a computer it opens halfway between the whole map and the full width.
 const size = { fit: () => phone() ? wide() : all(), open: () => phone() ? wide() : Math.sqrt(wide() * all()) }, MIDDLE = 1250; // the height on the map to open at
 
@@ -62,7 +71,7 @@ const zoomTo = (z, x, y) => {
   const svg = view.querySelector('svg'); if (!svg) return;
   const b = view.getBoundingClientRect(); x ??= b.left + b.width / 2; y ??= b.top + b.height / 2;
   let r = svg.getBoundingClientRect(); const px = (x - r.left) / zoom, py = (y - r.top) / zoom;
-  zoom = Math.max(all(), Math.min(MOST, z)); svg.style.width = map.W * zoom + 'px'; svg.style.height = map.H * zoom + 'px';
+  zoom = Math.max(all(), Math.min(MOST, z)); svg.style.width = W * zoom + 'px'; svg.style.height = map.H * zoom + 'px';
   r = svg.getBoundingClientRect(); view.scrollLeft += r.left + px * zoom - x; view.scrollTop += r.top + py * zoom - y;
 };
 const by = (f, x, y) => { view0 = ''; $('hint').hidden = true; zoomTo(zoom * f, x, y); };
@@ -74,7 +83,8 @@ const show = which => {
 $('in').onclick = () => by(1.5); $('out').onclick = () => by(1 / 1.5); $('fit').onclick = () => show('fit');
 view.addEventListener('dblclick', e => by(2, e.clientX, e.clientY));
 // The wheel zooms towards the pointer. A laptop's pinch arrives as small steps with ctrlKey set.
-view.addEventListener('wheel', e => { e.preventDefault(); const step = e.deltaMode ? e.deltaY * 33 : e.deltaY; by(Math.exp(-Math.max(-150, Math.min(150, step)) / (e.ctrlKey ? 100 : 400)), e.clientX, e.clientY); }, { passive: false });
+view.addEventListener('wheel', e => { if (e.deltaY > 0 && zoom <= all() * 1.001 && !e.ctrlKey) return; // already whole, so the page scrolls on
+  e.preventDefault(); const step = e.deltaMode ? e.deltaY * 33 : e.deltaY; by(Math.exp(-Math.max(-150, Math.min(150, step)) / (e.ctrlKey ? 100 : 400)), e.clientX, e.clientY); }, { passive: false });
 view.addEventListener('keydown', e => { if (e.key === '+' || e.key === '=') by(1.5); else if (e.key === '-') by(1 / 1.5); else if (e.key === '0') show('fit'); });
 
 // Two fingers zoom and move the map. One finger scrolls by itself.
@@ -97,16 +107,39 @@ view.addEventListener('pointerdown', e => {
   addEventListener('pointermove', move); addEventListener('pointerup', stop, { once: true }); addEventListener('pointercancel', stop, { once: true });
 });
 
+// Draws the open map in the page's language. The zoom and position stay when only the language changes.
+const draw = () => {
+  if (!ready) return;
+  const st = map.settings({ ...Object.fromEntries(map.LAYERS.map(([k]) => [k, now.on.includes(k)])), lang: lang() === 'ar' ? 'both-ar' : 'both' });
+  W = map.widthOf(st); const old = view.querySelector('svg')?.style.cssText || '';
+  view.innerHTML = `<svg role="img" aria-label="${lang() === 'ar' ? now.ar : now.en}" style="${old}" viewBox="0 0 ${W} ${map.H}">${map.draw(st)}</svg>`;
+  document.documentElement.style.setProperty('--w', W + 'px'); $('paper').textContent = `@page{size:${W}px ${map.H}px;margin:0}`;
+};
+$('maps').innerHTML = MAPS.map(m => `<details id="${m.id}"><summary><div><h2></h2><p></p></div><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9l7 7 7-7"/></svg></summary><div class="save"><a download></a><a download></a></div></details>`).join('');
+const open = m => {
+  now = m; $(m.id).append(stage); stage.hidden = false; $(m.id).open = true;
+  for (const o of MAPS) if (o !== m) $(o.id).open = false;
+  draw(); if (ready) show('open');
+};
+for (const m of MAPS) $(m.id).querySelector('summary').addEventListener('click', e => {
+  if ($(m.id).open) return; // the browser closes it
+  e.preventDefault(); open(m); history.replaceState(null, '', '#' + m.id);
+  if ($(m.id).getBoundingClientRect().top < 0) $(m.id).scrollIntoView(); // the section above closed and pulled this one up
+});
 const words = () => {
   const ar = SITE.lang === 'ar', say = (i, e, a) => $(i).setAttribute('aria-label', ar ? a : e);
   say('in', 'Zoom in', 'تكبير'); say('out', 'Zoom out', 'تصغير'); say('view', 'Metro map', 'خريطة المترو'); $('fit').textContent = ar ? 'الكل' : 'Fit';
+  for (const m of MAPS) {
+    const d = $(m.id), name = ar ? m.ar : m.en; d.querySelector('h2').textContent = name; d.querySelector('p').textContent = m.about[+ar];
+    [['pdf', 'Save PDF', 'حفظ PDF'], ['png', 'Save picture', 'حفظ صورة']].forEach(([end, e, a], i) => {
+      const l = d.querySelectorAll('.save a')[i]; l.href = `${mapFile(m.id, SITE.lang)}.${end}`; l.textContent = ar ? a : e; l.setAttribute('aria-label', `${ar ? a : e}: ${name}`);
+    });
+  }
+  draw();
 };
-addEventListener('sitelang', words); words();
-map.ready.then(() => {
-  view.innerHTML = `<svg role="img" aria-label="Cairo Metro network map" viewBox="0 0 ${map.W} ${map.H}">${map.draw(map.settings())}</svg>`;
-  show('open');
-  new ResizeObserver(() => { if (view0) show(view0); }).observe(view);
-});
+words(); open(now); addEventListener('sitelang', words);
+addEventListener('hashchange', () => { const m = find(location.hash.slice(1)); if (m) open(m); });
+map.ready.then(() => { ready = true; draw(); show('open'); new ResizeObserver(() => { if (view0 && view.clientWidth) show(view0); }).observe(view); });
 }
 </script>
 </body>

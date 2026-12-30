@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { openSite } from './browser.mjs';
 
-const METRO = createRequire(import.meta.url)('../data/metro.js');
+const METRO = createRequire(import.meta.url)('../data/metro.js'), { MAPS, mapFile } = createRequire(import.meta.url)('../map/maps.js');
 const PAGES = ['index.html', 'planner/index.html', 'map/index.html', 'about/index.html'];
 let site;
 before(async () => { site = await openSite(); });
@@ -108,10 +108,37 @@ test('the map zooms, fits again, and keeps the middle in place', async () => {
     for (let i = 0; i < 20; i++) $('in').click(); out.most = w();
     for (let i = 0; i < 20; i++) $('out').click(); out.least = w();
     $('fit').click(); out.again = w();
-    out.files = [...doc.querySelectorAll('.save a')].map(x => x.getAttribute('href'));
     return out;
   });
   assert.ok(r.fits); assert.ok(r.bigger > r.first * 3); assert.ok(r.drift < .01, `moved by ${r.drift}`);
   assert.equal(r.most, 4240); assert.ok(r.least <= r.first && r.least > 100); assert.equal(r.again, r.first);
-  assert.deepEqual(r.files, ['cairo-metro-map.pdf', 'cairo-metro-map.png']);
+});
+
+test('each map has its own section with its own downloads, and one is open at a time', async () => {
+  for (const lang of ['en', 'ar']) {
+    const r = await site.visit('map/index.html', { width: 390, storage: { 'cairo-metro-lang': lang } }, async ({ win, doc, wait }) => {
+      await wait(() => doc.querySelector('#view svg'), 'the map');
+      const at = () => { const d = [...doc.querySelectorAll('#maps details')], o = d.filter(x => x.open), svg = o[0]?.querySelector('#view svg'); return { open: o.map(x => x.id), wide: svg && +svg.getAttribute('viewBox').split(' ')[2], text: svg ? [...svg.querySelectorAll('text')].map(t => t.textContent.replace(/[\u2067\u2069]/g, '')) : [], files: o.flatMap(x => [...x.querySelectorAll('.save a')].map(a => a.getAttribute('href'))), fits: doc.documentElement.scrollWidth <= win.innerWidth }; };
+      const out = [at()];
+      for (const s of [...doc.querySelectorAll('#maps summary')].slice(1)) { s.click(); out.push(at()); }
+      const last = [...doc.querySelectorAll('#maps summary')].at(-1); last.click(); const shut = at().open; last.click();
+      return { out, shut, again: at().open, hash: win.location.hash };
+    });
+    assert.deepEqual(r.out.map(o => o.open), MAPS.map(m => [m.id])); assert.deepEqual([r.shut, r.again, r.hash], [[], [MAPS.at(-1).id], '#' + MAPS.at(-1).id]);
+    MAPS.forEach((m, i) => {
+      const o = r.out[i], has = (k, t) => assert.equal(o.text.includes(t), m.on.includes(k), `${m.id}: ${k}`);
+      assert.deepEqual(o.files, ['pdf', 'png'].map(e => `${mapFile(m.id, lang)}.${e}`)); assert.ok(o.fits, `${m.id} is wider than the phone`);
+      assert.equal(o.wide, m.on.includes('stops') ? 3260 : 2120, m.id);
+      has('zones', 'Zone'); has('marks', 'Cairo Tower'); has('prices', 'Monthly pass'); has('stops', 'Justice City'); has('nile', 'Nile'); has('legend', 'Interchange'); has('pass', 'Pass office'); has('train', 'Train station');
+      assert.equal(o.text.indexOf('Helwan') < o.text.indexOf('حلوان'), lang === 'en', `${m.id}: the wrong language is first`);
+    });
+  }
+});
+
+test('a link opens its map, and changing the language keeps it', async () => {
+  const r = await site.visit('map/index.html#visitor', { width: 390 }, async ({ doc, wait }) => {
+    await wait(() => doc.querySelector('#view svg'), 'the map');
+    const at = () => [doc.querySelector('#maps details[open]').id, doc.querySelector('details[open] .save a').getAttribute('href')], out = [at()]; doc.getElementById('lang').click(); return [...out, at()];
+  });
+  assert.deepEqual(r, [['visitor', 'cairo-metro-map-visitor.pdf'], ['visitor', 'cairo-metro-map-visitor-ar.pdf']]);
 });

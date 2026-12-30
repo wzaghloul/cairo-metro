@@ -6,6 +6,9 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
+
+const { MAPS, mapFile } = createRequire(import.meta.url)('../map/maps.js');
 
 test('the published site has every file its pages need, and only public files', () => {
   const dir = mkdtempSync(join(tmpdir(), 'metro-site-')), out = join(dir, 'site');
@@ -17,6 +20,6 @@ test('the published site has every file its pages need, and only public files', 
       const html = readFileSync(join(out, page, 'index.html'), 'utf8');
       for (const [, f] of html.matchAll(/(?:src|href)="([^":#]+\.\w+)"/g)) assert.ok(existsSync(join(out, page, f)), `${page} needs ${f}`);
     }
-    for (const f of ['cairo-metro-map.pdf', 'cairo-metro-map.png']) assert.ok(existsSync(join(out, 'map', f)), f);
+    for (const m of MAPS) for (const l of ['en', 'ar']) for (const f of ['pdf', 'png'].map(e => `${mapFile(m.id, l)}.${e}`)) assert.ok(existsSync(join(out, 'map', f)), f);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
